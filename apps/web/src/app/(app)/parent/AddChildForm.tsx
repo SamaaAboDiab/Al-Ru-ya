@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import type { ChildDTO, Locale } from '@ruya/shared';
 import { Field } from '@/components/Field';
 import { PickerField } from '@/components/PickerField';
+import { ChoiceField } from '@/components/ChoiceField';
 import { FormAlert } from '@/components/FormAlert';
 import { SubmitButton } from '@/components/SubmitButton';
 import { dictionaries } from '@/lib/i18n';
@@ -22,6 +23,7 @@ export function AddChildForm({ locale, onDone }: { locale: Locale; onDone: () =>
     const result = await submit('/api/children', {
       name: form.get('name'),
       birthDate: form.get('birthDate'),
+      gender: form.get('gender'),
     });
     if (result.ok) {
       onDone();
@@ -41,6 +43,17 @@ export function AddChildForm({ locale, onDone }: { locale: Locale; onDone: () =>
         max={today}
         required
         error={fieldErrors.birthDate}
+      />
+      <ChoiceField
+        label={t.fields.childGender}
+        name="gender"
+        required
+        options={[
+          { value: 'male', label: t.fields.boy },
+          { value: 'female', label: t.fields.girl },
+        ]}
+        error={fieldErrors.gender}
+        variant="chips"
       />
       <SubmitButton className="btn btn-primary btn-block" loading={pending}>
         {t.parent.addChild}

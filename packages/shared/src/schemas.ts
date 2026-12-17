@@ -2,8 +2,11 @@ import { z } from 'zod';
 import {
   CANCEL_NOTE_MAX,
   CANCEL_REASONS,
+  CHILD_GENDERS,
   DAILY_ITEMS,
+  DAILY_LOG_ITEMS,
   LOCALES,
+  MAX_DAILY_ITEMS,
   MESSAGE_MAX_LENGTH,
   PARENT_ROLES,
   PASSWORD_MIN_LENGTH,
@@ -19,6 +22,20 @@ const password = z
   .max(128, 'PASSWORD_TOO_LONG');
 const name = z.string().trim().min(1, 'NAME_REQUIRED').max(80, 'NAME_TOO_LONG');
 
+/** An Egyptian mobile, normalized to E.164. */
+const phone = z.string().transform((value, ctx) => {
+  const e164 = normalizeEgyptMobile(value);
+  if (!e164) {
+    ctx.addIssue({ code: 'custom', message: 'PHONE_INVALID' });
+    return z.NEVER;
+  }
+  return e164;
+});
+const phoneCode = z
+  .string()
+  .transform((value) => toLatinDigits(value).replace(/\s/g, ''))
+  .pipe(z.string().regex(/^\d{6}$/, 'CODE_INVALID'));
+
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'DATE_INVALID')
@@ -30,8 +47,13 @@ export const registerParentSchema = z.object({
   name,
   email,
   password,
+  phone: phone.optional(),
+  phoneCode: phoneCode.optional(),
   role: z.enum(PARENT_ROLES, 'ROLE_REQUIRED'),
   locale: z.enum(LOCALES).optional(),
+}).refine((value) => Boolean(value.phone) === Boolean(value.phoneCode), {
+  message: 'CODE_INVALID',
+  path: ['phoneCode'],
 });
 export type RegisterParentInput = z.infer<typeof registerParentSchema>;
 
@@ -82,25 +104,12 @@ export const completeSignupSchema = z.object({
 });
 export type CompleteSignupInput = z.infer<typeof completeSignupSchema>;
 
-/** An Egyptian mobile, normalized to E.164. */
-const phone = z.string().transform((value, ctx) => {
-  const e164 = normalizeEgyptMobile(value);
-  if (!e164) {
-    ctx.addIssue({ code: 'custom', message: 'PHONE_INVALID' });
-    return z.NEVER;
-  }
-  return e164;
-});
-
 export const phoneSendSchema = z.object({ phone, locale: z.enum(LOCALES).optional() });
 export type PhoneSendInput = z.infer<typeof phoneSendSchema>;
 
 export const phoneVerifySchema = z.object({
   phone,
-  code: z
-    .string()
-    .transform((value) => toLatinDigits(value).replace(/\s/g, ''))
-    .pipe(z.string().regex(/^\d{6}$/, 'CODE_INVALID')),
+  code: phoneCode,
 });
 export type PhoneVerifyInput = z.infer<typeof phoneVerifySchema>;
 
@@ -108,6 +117,7 @@ export type PhoneVerifyInput = z.infer<typeof phoneVerifySchema>;
 export const createChildSchema = z.object({
   name,
   birthDate: isoDate,
+  gender: z.enum(CHILD_GENDERS).optional(),
 });
 export type CreateChildInput = z.infer<typeof createChildSchema>;
 
@@ -143,11 +153,46 @@ export type ScheduleItemInput = z.infer<typeof scheduleItemSchema>;
 /** US-07: the full set of items checked today. Unchecking means leaving it out. */
 export const dailyLogSchema = z.object({
   items: z
-    .array(z.enum(DAILY_ITEMS, 'ITEM_INVALID'))
-    .max(DAILY_ITEMS.length)
+    .array(z.union([
+      z.enum(DAILY_LOG_ITEMS, 'ITEM_INVALID'),
+      z.string().regex(/^custom:[a-f0-9-]{36}$/, 'ITEM_INVALID'),
+    ]))
+    .max(MAX_DAILY_ITEMS)
     .refine((items) => new Set(items).size === items.length, 'ITEM_DUPLICATE'),
+  notes: z
+    .array(z.object({
+      item: z.union([
+        z.enum(DAILY_LOG_ITEMS, 'ITEM_INVALID'),
+        z.string().regex(/^custom:[a-f0-9-]{36}$/, 'ITEM_INVALID'),
+      ]),
+      note: z.string().trim().max(300, 'NOTE_TOO_LONG'),
+    }))
+    .max(MAX_DAILY_ITEMS)
+    .refine((notes) => new Set(notes.map((entry) => entry.item)).size === notes.length, 'ITEM_DUPLICATE')
+    .optional(),
 });
 export type DailyLogInput = z.infer<typeof dailyLogSchema>;
+
+const dailyItemKey = z.union([
+  z.enum(DAILY_ITEMS, 'ITEM_INVALID'),
+  z.string().regex(/^custom:[a-f0-9-]{36}$/, 'ITEM_INVALID'),
+]);
+
+export const dailyItemChangeSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('add'),
+    category: z.enum(['worship', 'meals', 'health', 'education', 'skills', 'club']),
+    label: z.string().trim().min(1, 'NAME_REQUIRED').max(80, 'NAME_TOO_LONG'),
+  }),
+  z.object({
+    action: z.literal('edit'),
+    item: dailyItemKey,
+    label: z.string().trim().min(1, 'NAME_REQUIRED').max(80, 'NAME_TOO_LONG'),
+  }),
+  z.object({ action: z.literal('remove'), item: dailyItemKey }),
+  z.object({ action: z.literal('restore'), item: dailyItemKey }),
+]);
+export type DailyItemChangeInput = z.infer<typeof dailyItemChangeSchema>;
 
 const anyDate = z.string().refine(isIsoDate, 'DATE_INVALID');
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'PARENT_REQUIRED');
@@ -156,6 +201,7 @@ const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'PARENT_REQUIRED');
 export const visitSchema = z
   .object({
     parentId: objectId,
+    mode: z.enum(['in_person', 'video']).default('in_person'),
     date: anyDate,
     startTime: time,
     endTime: time.optional().or(z.literal('').transform(() => undefined)),

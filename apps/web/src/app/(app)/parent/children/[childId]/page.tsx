@@ -135,7 +135,7 @@ export default async function ChildOverviewPage({ params }: { params: Promise<{ 
             </div>
             <p className="overview-sub">
               {log?.entries.length
-                ? log.entries.map((e) => t.dailyItems[e.item]).join(locale === 'ar' ? '، ' : ', ')
+                ? log.entries.map((e) => e.label ?? (t.dailyItems as Record<string, string>)[e.item] ?? e.item).join(locale === 'ar' ? '، ' : ', ')
                 : t.day.emptyDay}
             </p>
           </div>

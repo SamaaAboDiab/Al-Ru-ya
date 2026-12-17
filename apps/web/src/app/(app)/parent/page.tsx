@@ -7,6 +7,7 @@ import {
   MIN_CHILD_ACCOUNT_AGE,
   ROLES,
   ageInYears,
+  todayIn,
   type ChildDTO,
   type InvitationDTO,
   type Locale,
@@ -14,15 +15,16 @@ import {
 import { Avatar } from '@/components/Avatar';
 import { Forbidden } from '@/components/Forbidden';
 import { HomeHero, nextUpcoming, type HomeVisit } from '@/components/HomeHero';
+import { ParentHistoryCalendar } from '@/components/daily/ParentHistoryCalendar';
 import { dictionaries, formatDate, formatNumber } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
-import { getConversations, getCurrentUser, getInvitations, getLocale, getMyChildren, getVisits } from '@/lib/server';
+import { getConversations, getCurrentUser, getDailyLogDates, getInvitations, getLocale, getMyChildren, getVisits } from '@/lib/server';
 import { AddChildDialog } from './AddChildDialog';
 import { ChildActions } from './ChildActions';
 
 type ChildExtras = { pendingInvite?: InvitationDTO; unread: number; toConfirm: number };
 
-export default async function ParentPage() {
+export default async function ParentPage({ searchParams }: { searchParams: Promise<{ historyChild?: string; historyMonth?: string }> }) {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
@@ -31,6 +33,17 @@ export default async function ParentPage() {
 
   const t = dictionaries[locale];
   const children = (await getMyChildren()) ?? [];
+  const today = todayIn();
+  const requestedMonth = (await searchParams).historyMonth;
+  const month = typeof requestedMonth === 'string' && /^\\d{4}-\\d{2}$/.test(requestedMonth) && requestedMonth <= today.slice(0, 7)
+    ? requestedMonth
+    : today.slice(0, 7);
+  const requestedChild = (await searchParams).historyChild;
+  const historyChild = children.find((child) => child.id === requestedChild) ?? children[0];
+  const monthStart = `${month}-01`;
+  const [monthYear, monthNumber] = month.split('-').map(Number);
+  const monthEnd = `${monthYear}-${String(monthNumber).padStart(2, '0')}-${String(new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate()).padStart(2, '0')}`;
+  const historyDates = historyChild ? (await getDailyLogDates(historyChild.id, monthStart, monthEnd)) ?? [] : [];
 
   // One round of requests per child: visits (for the hero), unread messages, open invitations.
   const perChild = await Promise.all(
@@ -74,6 +87,10 @@ export default async function ParentPage() {
               : undefined
           }
         />
+
+        {historyChild && (
+          <ParentHistoryCalendar locale={locale} children={children} childId={historyChild.id} month={month} today={today} dates={historyDates} />
+        )}
 
         <div className="section-head">
           <h2 className="section-title">{t.nav.myChildren}</h2>
@@ -134,7 +151,7 @@ function ChildCard({ locale, child, extras }: { locale: Locale; child: ChildDTO;
             {child.hasAccount ? (
               <span className="chip chip-success">
                 <CheckCircle2 size={14} aria-hidden />
-                {p.hasAccount}
+                {p.hasAccount(child.gender)}
               </span>
             ) : (
               age < MIN_CHILD_ACCOUNT_AGE && <span className="chip">{p.managedByParents}</span>
@@ -180,6 +197,7 @@ function ChildCard({ locale, child, extras }: { locale: Locale; child: ChildDTO;
           locale={locale}
           childId={child.id}
           childName={child.name}
+          gender={child.gender}
           canCreateLogin={canCreateLogin}
           canInvite={canInvite}
           pendingInvite={

@@ -61,7 +61,7 @@ export function PhoneCodeForm<T>({ locale, verifyPath, onVerified, onCancel }: P
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
-          placeholder="010 1234 5678"
+          placeholder="0109123****"
           dir="ltr"
           required
           autoFocus

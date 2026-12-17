@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { isValidObjectId, type Types } from 'mongoose';
 import {
   ERROR_CODES,
@@ -48,6 +49,7 @@ function toDTO(v: VisitDoc, user: AuthUser, now: Date): VisitDTO {
     id: String(v._id),
     childId: String(v.child),
     parent: toParentSummary(v.parent),
+    mode: v.mode ?? 'in_person',
     date: v.date,
     startTime: v.startTime,
     ...(v.endTime ? { endTime: v.endTime } : {}),
@@ -115,6 +117,31 @@ export async function getVisit(user: AuthUser, childId: string, visitId: string,
   return toDTO(visit, user, now);
 }
 
+/** Return a private room name only to the child or the parent assigned to this video visit. */
+export async function getCallRoom(user: AuthUser, childId: string, visitId: string) {
+  const { result: visit } = await withAccessibleChild(user, childId, () => loadVisit(childId, visitId));
+  if (visit.mode !== 'video' || visit.cancelledAt) throw AppError.notFound('Video call');
+  if (user.role !== ROLES.CHILD && String(visit.parent._id) !== user.id) throw AppError.forbidden();
+
+  const filter = { _id: visit._id, child: childId, mode: 'video' };
+  const existing = await VisitModel.findOne(filter).select('+callRoom').lean();
+  if (existing?.callRoom) return { roomName: existing.callRoom };
+
+  const roomName = `ruya-${randomBytes(32).toString('hex')}`;
+  const created = await VisitModel.findOneAndUpdate(
+    { ...filter, $or: [{ callRoom: { $exists: false } }, { callRoom: null }] },
+    { $set: { callRoom: roomName } },
+    { new: true },
+  )
+    .select('+callRoom')
+    .lean();
+  if (created?.callRoom) return { roomName: created.callRoom };
+
+  const raced = await VisitModel.findOne(filter).select('+callRoom').lean();
+  if (raced?.callRoom) return { roomName: raced.callRoom };
+  throw AppError.notFound('Video call');
+}
+
 /** US-09: the child logs a visit; both parents see it and get notified. */
 export async function logVisit(user: AuthUser, childId: string, input: VisitInput, now = new Date()) {
   const child = await findAccessibleChild(user, childId);
@@ -124,6 +151,8 @@ export async function logVisit(user: AuthUser, childId: string, input: VisitInpu
   const created = await VisitModel.create({
     child: child._id,
     parent: input.parentId,
+    mode: input.mode,
+    ...(input.mode === 'video' ? { callRoom: `ruya-${randomBytes(32).toString('hex')}` } : {}),
     date: input.date,
     startTime: input.startTime,
     ...(input.endTime ? { endTime: input.endTime } : {}),
@@ -150,15 +179,20 @@ export async function editVisit(user: AuthUser, childId: string, visitId: string
 
   const fields = {
     parent: input.parentId,
+    mode: input.mode,
     date: input.date,
     startTime: input.startTime,
     ...(input.endTime ? { endTime: input.endTime } : {}),
+    ...(input.mode === 'video' ? { callRoom: `ruya-${randomBytes(32).toString('hex')}` } : {}),
   };
+  const unsetFields: Record<string, 1> = {};
+  if (!input.endTime) unsetFields.endTime = 1;
+  if (input.mode !== 'video') unsetFields.callRoom = 1;
   const updated = await VisitModel.updateOne(
     { _id: visit._id, confirmedAt: { $exists: false }, cancelledAt: { $exists: false } },
     {
       $set: fields,
-      ...(input.endTime ? {} : { $unset: { endTime: 1 } }),
+      ...(Object.keys(unsetFields).length ? { $unset: unsetFields } : {}),
       $push: { history: historyEntry('edited', actor, now) },
     },
   );

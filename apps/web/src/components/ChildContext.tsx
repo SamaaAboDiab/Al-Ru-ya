@@ -44,7 +44,7 @@ export function ChildContext({ locale, child, active }: { locale: Locale; child:
             {child.hasAccount && (
               <span className="child-band-flag">
                 <CheckCircle2 size={14} aria-hidden />
-                {t.parent.hasAccount}
+                {t.parent.hasAccount(child.gender)}
               </span>
             )}
           </p>

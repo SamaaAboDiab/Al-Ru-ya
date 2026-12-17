@@ -1,7 +1,7 @@
 'use client';
 
 import { KeyRound, Send } from 'lucide-react';
-import type { Locale } from '@ruya/shared';
+import type { ChildGender, Locale } from '@ruya/shared';
 import { Dialog } from '@/components/Dialog';
 import { dictionaries } from '@/lib/i18n';
 import { ChildAccountForm } from './ChildAccountForm';
@@ -11,18 +11,19 @@ type Props = {
   locale: Locale;
   childId: string;
   childName: string;
+  gender?: ChildGender;
   canCreateLogin: boolean;
   canInvite: boolean;
   pendingInvite?: { email: string; until: string };
 };
 
-export function ChildActions({ locale, childId, childName, canCreateLogin, canInvite, pendingInvite }: Props) {
+export function ChildActions({ locale, childId, childName, gender, canCreateLogin, canInvite, pendingInvite }: Props) {
   const t = dictionaries[locale];
   return (
     <div className="card-actions">
       {canCreateLogin && (
         <Dialog
-          title={t.parent.createAccountTitle}
+          title={t.parent.createAccountTitle(gender)}
           description={t.parent.createAccountDesc(childName)}
           icon={<KeyRound size={22} aria-hidden />}
           closeLabel={t.close}

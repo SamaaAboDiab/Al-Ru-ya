@@ -1,6 +1,6 @@
 'use client';
 
-import { Languages } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import type { Locale } from '@ruya/shared';
@@ -11,6 +11,7 @@ export function LanguageSwitcher({ locale, variant }: { locale: Locale; variant?
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const next: Locale = locale === 'ar' ? 'en' : 'ar';
+  const currentLanguageMark = locale === 'ar' ? 'ع' : 'EN';
   const label = dictionaries[locale].switchLanguageLabel;
 
   function switchLanguage() {
@@ -21,14 +22,17 @@ export function LanguageSwitcher({ locale, variant }: { locale: Locale; variant?
   return (
     <button
       type="button"
-      className={variant === 'on-dark' ? 'icon-btn icon-btn-dark' : 'icon-btn'}
+      className={`icon-btn language-switcher${variant === 'on-dark' ? ' language-switcher-dark' : ''}`}
       onClick={switchLanguage}
       disabled={pending}
       aria-label={label}
       title={label}
       lang={next}
     >
-      <Languages size={20} aria-hidden />
+      <span className="language-switcher-icon" aria-hidden>
+        <Globe size={18} strokeWidth={1.7} />
+      </span>
+      <span className="language-switcher-code" aria-hidden>{currentLanguageMark}</span>
     </button>
   );
 }

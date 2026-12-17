@@ -18,6 +18,7 @@ export function visitRoutes(config: Config) {
   router.get('/', controller.list);
   router.post('/', childOnly, validateBody(visitSchema), controller.create);
   router.post('/cant-visit', parentsOnly, validateBody(cantVisitSchema), controller.cantVisit);
+  router.get('/:visitId/call-room', requireRole(...PARENT_ROLES, ROLES.CHILD), controller.getCallRoom);
   router.get('/:visitId', controller.getOne);
   router.put('/:visitId', childOnly, validateBody(visitSchema), controller.update);
   router.post('/:visitId/confirm', parentsOnly, controller.confirm);

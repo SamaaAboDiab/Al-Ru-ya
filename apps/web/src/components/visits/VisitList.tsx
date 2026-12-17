@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react';
+import { Clock, MapPin, Video } from 'lucide-react';
 import Link from 'next/link';
 import type { Locale, VisitDTO } from '@ruya/shared';
 import { Avatar } from '@/components/Avatar';
@@ -24,6 +24,8 @@ export function VisitList({ locale, visits, basePath }: { locale: Locale; visits
       {visits.map((v) => {
         const reason = reasonText(v, locale);
         const date = formatDateParts(v.date, locale);
+        const ModeIcon = v.mode === 'video' ? Video : MapPin;
+        const modeLabel = v.mode === 'video' ? t.visits.video : t.visits.inPerson;
         return (
           <li key={v.id}>
             <Link href={`${basePath}/${v.id}`} className="visit-card" data-status={v.status}>
@@ -35,12 +37,18 @@ export function VisitList({ locale, visits, basePath }: { locale: Locale; visits
               <span className="visit-card-body">
                 <span className="visit-card-top">
                   <strong className="visit-card-weekday">{date.weekday}</strong>
-                  <VisitStatusChip locale={locale} status={v.status} />
+                  <span className="visit-card-top-actions">
+                    <span className="visit-mode-icon" data-mode={v.mode} title={modeLabel} aria-hidden="true">
+                      <ModeIcon size={17} strokeWidth={2.1} />
+                    </span>
+                    <VisitStatusChip locale={locale} status={v.status} />
+                  </span>
                 </span>
                 <span className="visit-card-line">
                   <Clock size={15} aria-hidden />
                   {timeRange(v, locale)}
                 </span>
+                <span className="visit-card-line">{v.mode === 'video' ? t.visits.video : t.visits.inPerson}</span>
                 <span className="visit-card-line">
                   <Avatar name={v.parent.name} id={v.parent.id} photo={v.parent.photoUrl} size="sm" />
                   {t.visits.with(v.parent.name, t.fields[v.parent.role])}

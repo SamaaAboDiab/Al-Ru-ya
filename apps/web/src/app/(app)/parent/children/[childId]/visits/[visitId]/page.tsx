@@ -33,7 +33,9 @@ export default async function ParentVisitPage({ params }: Props) {
         <VisitDetail
           locale={locale}
           visit={visit}
+          childGender={child.gender}
           back={{ href: `/parent/children/${childId}/visits`, label: t.visits.open }}
+          videoCallHref={isMine && visit.mode === 'video' ? `/parent/children/${childId}/visits/${visit.id}/call` : undefined}
           actions={
             open && (
               <div className="stack">

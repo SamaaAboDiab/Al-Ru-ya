@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { todayIn, type Locale } from '@ruya/shared';
 import { dictionaries, formatNumber } from '@/lib/i18n';
+import { SelectField } from '@/components/SelectField';
 
 type Props = {
   locale: Locale;
@@ -27,7 +28,11 @@ export function CalendarPanel({ locale, value, min, max, clearable, onPick }: Pr
 
   const minYear = min ? Number(min.slice(0, 4)) : Number(today.slice(0, 4)) - 100;
   const maxYear = max ? Number(max.slice(0, 4)) : Number(today.slice(0, 4)) + 5;
-  const years = Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i);
+  const allYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i);
+  const recentYears = Array.from({ length: 5 }, (_, i) => view.y - i).filter((year) => year >= minYear && year <= maxYear);
+  const olderYears = allYears.filter((year) => year < Math.min(...recentYears)).sort((a, b) => b - a);
+  const futureYears = allYears.filter((year) => year > view.y).sort((a, b) => a - b);
+  const years = [...recentYears, ...olderYears, ...futureYears];
   const monthName = (m: number, style: 'long') =>
     new Intl.DateTimeFormat(tag, { month: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, m, 1)));
   // 2000-01-01 was a Saturday, so the first seven days give the week's names in order.
@@ -55,28 +60,24 @@ export function CalendarPanel({ locale, value, min, max, clearable, onPick }: Pr
           <ChevronLeft size={18} aria-hidden className="rtl-flip" />
         </button>
         <div className="calendar-selects">
-          <select
-            aria-label={t.month}
-            value={view.m}
-            onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))}
-          >
-            {Array.from({ length: 12 }, (_, m) => (
-              <option key={m} value={m}>
-                {monthName(m, 'long')}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={t.year}
-            value={view.y}
-            onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))}
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {formatNumber(y, locale).replace(/[٬,]/g, '')}
-              </option>
-            ))}
-          </select>
+          <SelectField
+            key={view.m}
+            compact="month"
+            label={t.month}
+            placeholder={t.month}
+            defaultValue={String(view.m)}
+            options={Array.from({ length: 12 }, (_, m) => ({ value: String(m), label: monthName(m, 'long') }))}
+            onChange={(month) => setView((v) => ({ ...v, m: Number(month) }))}
+          />
+          <SelectField
+            key={view.y}
+            compact="year"
+            label={t.year}
+            placeholder={t.year}
+            defaultValue={String(view.y)}
+            options={years.map((y) => ({ value: String(y), label: formatNumber(y, locale).replace(/[٬,]/g, '') }))}
+            onChange={(year) => setView((v) => ({ ...v, y: Number(year) }))}
+          />
         </div>
         <button type="button" className="icon-btn icon-btn-sm" onClick={() => shift(1)} aria-label={t.nextMonth}>
           <ChevronRight size={18} aria-hidden className="rtl-flip" />

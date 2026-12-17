@@ -5,7 +5,7 @@ import { LanguageChoice } from '@/components/account/LanguageChoice';
 import { PhoneSetting } from '@/components/account/PhoneSetting';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
 import { dictionaries } from '@/lib/i18n';
-import { getAuthMethods, getCurrentUser, getLocale } from '@/lib/server';
+import { getAuthMethods, getChild, getCurrentUser, getLocale } from '@/lib/server';
 
 export default async function SettingsPage() {
   const [user, methods] = await Promise.all([getCurrentUser(), getAuthMethods()]);
@@ -14,6 +14,7 @@ export default async function SettingsPage() {
   const locale = await getLocale();
   const t = dictionaries[locale];
   const a = t.account;
+  const childProfile = user.role === ROLES.CHILD && user.childId ? await getChild(user.childId) : null;
 
   return (
     <>
@@ -49,7 +50,7 @@ export default async function SettingsPage() {
               </div>
               <div>
                 <dt>{a.role}</dt>
-                <dd>{user.role === ROLES.CHILD ? t.nav.child : t.fields[user.role as 'mother' | 'father']}</dd>
+                <dd>{user.role === ROLES.CHILD ? t.parent.childLabel(childProfile?.gender) : t.fields[user.role as 'mother' | 'father']}</dd>
               </div>
             </dl>
           </section>

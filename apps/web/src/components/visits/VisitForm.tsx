@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { todayIn, type Locale, type ParentSummary, type VisitDTO } from '@ruya/shared';
 import { PickerField } from '@/components/PickerField';
+import { SelectField } from '@/components/SelectField';
 import { FormAlert } from '@/components/FormAlert';
-import { Avatar } from '@/components/Avatar';
 import { ChoiceField } from '@/components/ChoiceField';
 import { SubmitButton } from '@/components/SubmitButton';
 import { dictionaries } from '@/lib/i18n';
@@ -32,6 +32,7 @@ export function VisitForm({ locale, childId, parents, visit, onDone }: Props) {
     const form = new FormData(e.currentTarget);
     const body = {
       parentId: form.get('parentId') || '',
+      mode: form.get('mode') || 'in_person',
       date: form.get('date'),
       startTime: form.get('startTime'),
       endTime: form.get('endTime') || '',
@@ -49,28 +50,37 @@ export function VisitForm({ locale, childId, parents, visit, onDone }: Props) {
     <form className="form" onSubmit={onSubmit} noValidate>
       {formError && <FormAlert>{formError}</FormAlert>}
       <ChoiceField
-        label={v.withWhom}
-        name="parentId"
+        label={v.modeLabel}
+        name="mode"
         required
-        defaultValue={visit?.parent.id ?? (parents.length === 1 ? parents[0].id : undefined)}
-        options={parents.map((p) => ({
-          value: p.id,
-          label: p.name,
-          hint: t.fields[p.role],
-          media: <Avatar name={p.name} id={p.id} photo={p.photoUrl} />,
-        }))}
-        error={fieldErrors.parentId}
+        defaultValue={visit?.mode ?? 'in_person'}
+        options={[
+          { value: 'in_person', label: v.inPerson },
+          { value: 'video', label: v.video },
+        ]}
+        error={fieldErrors.mode}
       />
-      <PickerField
-        locale={locale}
-        label={v.date}
-        name="date"
-        type="date"
-        required
-        defaultValue={visit?.date ?? todayIn()}
-        error={fieldErrors.date}
-      />
-      <div className="field-row">
+      <div className="field-row visit-date-parent-row">
+        <SelectField
+          label={v.withWhom}
+          name="parentId"
+          required
+          placeholder={v.withWhom}
+          defaultValue={visit?.parent.id ?? (parents.length === 1 ? parents[0].id : '')}
+          options={parents.map((parent) => ({ value: parent.id, label: `${parent.name} — ${t.fields[parent.role]}` }))}
+          error={fieldErrors.parentId}
+        />
+        <PickerField
+          locale={locale}
+          label={v.date}
+          name="date"
+          type="date"
+          required
+          defaultValue={visit?.date ?? todayIn()}
+          error={fieldErrors.date}
+        />
+      </div>
+      <div className="field-row visit-time-row">
         <PickerField locale={locale} label={v.from} name="startTime" type="time" required defaultValue={visit?.startTime} error={fieldErrors.startTime} />
         <PickerField locale={locale} label={v.to} name="endTime" type="time" defaultValue={visit?.endTime} error={fieldErrors.endTime} />
       </div>

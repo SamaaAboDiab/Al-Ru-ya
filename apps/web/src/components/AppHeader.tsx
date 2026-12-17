@@ -1,8 +1,8 @@
-import { Bell } from 'lucide-react';
+import { Bell, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { ROLES, type Locale, type UserDTO } from '@ruya/shared';
 import { dictionaries, formatNumber } from '@/lib/i18n';
-import { getNotifications } from '@/lib/server';
+import { getChild, getNotifications } from '@/lib/server';
 import { Avatar } from './Avatar';
 import { ChildNav } from './ChildNav';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -24,10 +24,15 @@ export function BrandLink({ locale }: { locale: Locale }) {
 /** Header for signed-in pages, with the notification bell (US-12). */
 export async function AppHeader({ locale, user }: { locale: Locale; user: UserDTO }) {
   const t = dictionaries[locale];
-  const unread = (await getNotifications())?.unread ?? 0;
+  const isChild = user.role === ROLES.CHILD;
+  const [notificationList, child] = await Promise.all([
+    getNotifications(),
+    isChild && user.childId ? getChild(user.childId) : Promise.resolve(null),
+  ]);
+  const unread = notificationList?.unread ?? 0;
   const bellLabel = unread > 0 ? `${t.notifications.open}: ${t.notifications.unread(unread)}` : t.notifications.open;
 
-  const isChild = user.role === ROLES.CHILD;
+  const roleLabel = isChild ? t.parent.childLabel(child?.gender) : t.nav.parent;
 
   return (
     <>
@@ -36,6 +41,14 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
           <BrandLink locale={locale} />
           {isChild && <ChildNav locale={locale} variant="inline" />}
           <LanguageSwitcher locale={locale} />
+          <Link
+            href="/calls"
+            className="icon-btn call-shortcut"
+            aria-label={t.visits.videoCallsTitle}
+            title={t.visits.videoCallsTitle}
+          >
+            <Phone size={20} aria-hidden />
+          </Link>
           <Link href="/notifications" className="icon-btn bell" aria-label={bellLabel} title={bellLabel}>
             <Bell size={20} aria-hidden />
             {unread > 0 && (
@@ -48,7 +61,7 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
             <Avatar name={user.name} id={user.id} photo={user.photoUrl} />
             <span className="user-chip-name">
               <bdi>{user.name}</bdi>
-              <small>{user.role === ROLES.CHILD ? t.nav.child : t.nav.parent}</small>
+              <small>{roleLabel}</small>
             </span>
           </Link>
         </div>

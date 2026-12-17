@@ -36,6 +36,7 @@ function toChildDTO(child: ChildWithParents): ChildDTO {
     id: String(child._id),
     name: child.name,
     birthDate: child.birthDate,
+    ...(child.gender ? { gender: child.gender as ChildDTO['gender'] } : {}),
     hasAccount: Boolean(child.account),
     parents: child.parents.map(toParentSummary),
     ...(url ? { photoUrl: url } : {}),
@@ -94,6 +95,7 @@ export async function createChild(parentId: string, input: CreateChildInput): Pr
   const child = await ChildModel.create({
     name: input.name,
     birthDate: input.birthDate,
+    gender: input.gender,
     parents: [parentId],
     createdBy: parentId,
   });

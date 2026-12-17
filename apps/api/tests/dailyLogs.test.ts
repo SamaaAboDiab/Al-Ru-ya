@@ -44,6 +44,74 @@ describe('US-07 child logs their day', () => {
     expect(third.entries.map((e: { item: string }) => e.item)).toEqual(['breakfast']);
   });
 
+  it('saves the prayer, Quran wird, and adhkar as separate items', async () => {
+    const { kid, childId } = await family();
+    const res = await kid
+      .put(`/api/children/${childId}/daily-logs/${today()}`)
+      .send({ items: ['fajr_adhkar', 'fajr', 'fajr_quran'] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.entries.map((entry: { item: string }) => entry.item)).toEqual([
+      'fajr', 'fajr_quran', 'fajr_adhkar',
+    ]);
+  });
+
+  it('keeps previously saved combined worship items when updating the new checklist', async () => {
+    const { kid, childId } = await family();
+    const date = today();
+    const loggedAt = new Date(Date.now() - 60_000);
+    await DailyLogModel.create({
+      child: childId,
+      date,
+      entries: [{ item: 'prayer', doneAt: loggedAt }, { item: 'quran', doneAt: loggedAt }],
+      updatedBy: childId,
+    });
+
+    const res = await kid.put(`/api/children/${childId}/daily-logs/${date}`).send({ items: ['isha'] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.entries.map((entry: { item: string }) => entry.item)).toEqual([
+      'isha', 'prayer', 'quran',
+    ]);
+    expect(res.body.data.entries.find((entry: { item: string }) => entry.item === 'prayer').doneAt)
+      .toBe(loggedAt.toISOString());
+  });
+
+  it('lets a child add, rename, and hide personal checklist items without deleting prior logs', async () => {
+    const { kid, mother, childId } = await family();
+    const base = `/api/children/${childId}/daily-logs`;
+    expect((await mother.post(`${base}/items`).send({ action: 'add', category: 'skills', label: 'Piano' })).status).toBe(403);
+
+    const added = await kid.post(`${base}/items`).send({ action: 'add', category: 'skills', label: 'Piano' });
+    expect(added.status).toBe(200);
+    const custom = added.body.data.find((item: { custom: boolean }) => item.custom);
+    expect(custom).toMatchObject({ category: 'skills', label: 'Piano', active: true });
+
+    const date = today();
+    const saved = await kid.put(`${base}/${date}`).send({ items: [custom.item] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.entries).toEqual([
+      expect.objectContaining({ item: custom.item, label: 'Piano' }),
+    ]);
+
+    const renamed = await kid.post(`${base}/items`).send({
+      action: 'edit',
+      item: custom.item,
+      label: 'Keyboard practice',
+    });
+    expect(renamed.body.data.find((item: { item: string }) => item.item === custom.item).label).toBe('Keyboard practice');
+
+    const hidden = await kid.post(`${base}/items`).send({ action: 'remove', item: custom.item });
+    expect(hidden.body.data.find((item: { item: string }) => item.item === custom.item).active).toBe(false);
+    const updated = await kid.put(`${base}/${date}`).send({ items: [] });
+    expect(updated.body.data.entries).toEqual([
+      expect.objectContaining({ item: custom.item, label: 'Piano' }),
+    ]);
+
+    const restored = await kid.post(`${base}/items`).send({ action: 'restore', item: custom.item });
+    expect(restored.body.data.find((item: { item: string }) => item.item === custom.item).active).toBe(true);
+  });
+
   it('locks past days', async () => {
     const { kid, childId } = await family();
     const yesterday = addDays(today(), -1);

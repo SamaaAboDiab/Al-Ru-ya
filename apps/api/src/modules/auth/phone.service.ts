@@ -119,6 +119,14 @@ export async function linkPhone(userId: string, phone: string, code: string, sec
   return toUserDTO(user);
 }
 
+/** Verifies a number before it is attached to a newly registered parent account. */
+export async function verifyRegistrationPhone(phone: string, code: string, secret: string, now: Date = new Date()) {
+  await spendCode(phone, code, secret, now);
+  if (await UserModel.exists({ phone })) {
+    throw new AppError(409, ERROR_CODES.PHONE_TAKEN, 'This number belongs to another account');
+  }
+}
+
 export async function unlinkPhone(userId: string): Promise<UserDTO> {
   const user = await UserModel.findByIdAndUpdate(userId, { $unset: { phone: 1 } }, { new: true }).lean();
   if (!user) throw AppError.unauthenticated();

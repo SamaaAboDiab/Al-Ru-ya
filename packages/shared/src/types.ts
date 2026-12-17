@@ -1,6 +1,8 @@
 import type {
   CancelReason,
+  ChildGender,
   DailyItem,
+  DailyCategory,
   InviteStatus,
   Locale,
   NotificationType,
@@ -8,6 +10,7 @@ import type {
   Role,
   ScheduleDay,
   VisitAction,
+  VisitMode,
   VisitStatus,
 } from './constants';
 import type { ErrorCode } from './errors';
@@ -38,6 +41,7 @@ export interface ChildDTO {
   id: string;
   name: string;
   birthDate: string;
+  gender?: ChildGender;
   hasAccount: boolean;
   parents: ParentSummary[];
   /** The photo the child set from their own account. */
@@ -85,11 +89,23 @@ export interface ScheduleItemDTO {
 export interface DailyLogDTO {
   date: string;
   today: string;
+  /** The child's checklist template, including hidden items retained for older history. */
+  items: DailyChecklistItemDTO[];
   /** Each checked item with the moment it was checked. */
-  entries: { item: DailyItem; doneAt: string }[];
+  entries: { item: DailyItem; doneAt: string; label?: string }[];
+  /** Child notes linked to checklist items, including items that are not checked. */
+  notes: { item: DailyItem; note: string }[];
   updatedAt: string | null;
   /** True only for the child's own log, on the same day. */
   editable: boolean;
+}
+
+export interface DailyChecklistItemDTO {
+  item: DailyItem;
+  category: DailyCategory;
+  active: boolean;
+  custom: boolean;
+  label?: string;
 }
 
 export interface VisitHistoryEntry {
@@ -104,6 +120,7 @@ export interface VisitDTO {
   id: string;
   childId: string;
   parent: ParentSummary;
+  mode: VisitMode;
   date: string;
   startTime: string;
   endTime?: string;

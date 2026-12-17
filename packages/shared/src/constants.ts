@@ -9,6 +9,9 @@ export type Role = (typeof ROLES)[keyof typeof ROLES];
 export const PARENT_ROLES = [ROLES.MOTHER, ROLES.FATHER] as const;
 export type ParentRole = (typeof PARENT_ROLES)[number];
 
+export const CHILD_GENDERS = ['male', 'female'] as const;
+export type ChildGender = (typeof CHILD_GENDERS)[number];
+
 /** US-02: a child can have their own login only from this age. */
 export const MIN_CHILD_ACCOUNT_AGE = 10;
 
@@ -53,16 +56,29 @@ export const MAX_SCHEDULE_ITEMS = 100;
  * Keys are stored in logs, so existing keys must never be renamed or removed.
  */
 export const DAILY_CATEGORIES = {
+  worship: [
+    'fajr', 'fajr_quran', 'fajr_adhkar',
+    'dhuhr', 'dhuhr_quran', 'dhuhr_adhkar',
+    'asr', 'asr_quran', 'asr_adhkar',
+    'maghrib', 'maghrib_quran', 'maghrib_adhkar',
+    'isha', 'isha_quran', 'isha_adhkar',
+  ],
   meals: ['breakfast', 'lunch', 'dinner', 'snack'],
   health: ['medicine', 'doctor', 'therapy', 'water', 'sleep'],
-  worship: ['prayer', 'quran', 'adhkar'],
   education: ['school', 'lesson', 'online_class', 'homework', 'study', 'exam_prep', 'reading'],
   skills: ['language', 'coding', 'art', 'music'],
   club: ['training', 'club', 'course'],
 } as const;
 export type DailyCategory = keyof typeof DAILY_CATEGORIES;
-export type DailyItem = (typeof DAILY_CATEGORIES)[DailyCategory][number];
+/** Older logs used one combined prayer, Quran, and adhkar checkbox. Keep those keys readable. */
+export const LEGACY_WORSHIP_ITEMS = ['prayer', 'quran', 'adhkar'] as const;
+export type DailyItem =
+  | (typeof DAILY_CATEGORIES)[DailyCategory][number]
+  | (typeof LEGACY_WORSHIP_ITEMS)[number]
+  | `custom:${string}`;
 export const DAILY_ITEMS = Object.values(DAILY_CATEGORIES).flat() as DailyItem[];
+export const DAILY_LOG_ITEMS = [...DAILY_ITEMS, ...LEGACY_WORSHIP_ITEMS] as DailyItem[];
+export const MAX_DAILY_ITEMS = 100;
 
 /**
  * "Today" for daily logs and same-day edits. The MVP serves families in Egypt;
@@ -78,6 +94,8 @@ export const VISIT_STATUSES = {
   CANCELLED: 'cancelled',
 } as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[keyof typeof VISIT_STATUSES];
+export const VISIT_MODES = ['in_person', 'video'] as const;
+export type VisitMode = (typeof VISIT_MODES)[number];
 
 /** US-11: reasons a parent can pick for "I can't visit". "other" needs a note. */
 export const CANCEL_REASONS = ['sick', 'work', 'travel', 'emergency', 'other'] as const;

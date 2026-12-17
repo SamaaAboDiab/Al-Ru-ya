@@ -1,6 +1,7 @@
-import { CircleCheck, CirclePlus, CircleX, Clock, Pencil } from 'lucide-react';
+import { CircleCheck, CirclePlus, CircleX, Clock, Pencil, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { Locale, VisitAction, VisitDTO } from '@ruya/shared';
+import Link from 'next/link';
+import type { ChildGender, Locale, VisitAction, VisitDTO } from '@ruya/shared';
 import { Avatar } from '@/components/Avatar';
 import { BackButton } from '@/components/BackButton';
 import { dictionaries, formatDateParts, formatDateTime, formatDayLong } from '@/lib/i18n';
@@ -18,14 +19,18 @@ const ACTION_ICONS: Record<VisitAction, typeof CircleCheck> = {
 export function VisitDetail({
   locale,
   visit,
+  childGender,
   back,
   actions,
+  videoCallHref,
 }: {
   locale: Locale;
   visit: VisitDTO;
+  childGender?: ChildGender;
   /** Back to the visit list; sits beside the title. */
   back: { href: string; label: string };
   actions?: ReactNode;
+  videoCallHref?: string;
 }) {
   const t = dictionaries[locale];
   const reason = reasonText(visit, locale);
@@ -57,6 +62,13 @@ export function VisitDetail({
                 <Clock size={16} aria-hidden />
                 {timeRange(visit, locale)}
               </span>
+              <span className="visit-card-line">{visit.mode === 'video' ? t.visits.video : t.visits.inPerson}</span>
+              {visit.mode === 'video' && visit.status !== 'cancelled' && videoCallHref && (
+                <Link href={videoCallHref} className="btn btn-primary video-call-join">
+                  <Video size={18} aria-hidden />
+                  {t.visits.joinVideoCall}
+                </Link>
+              )}
               <span className="visit-card-line">
                 <Avatar name={visit.parent.name} id={visit.parent.id} photo={visit.parent.photoUrl} size="sm" />
                 {t.visits.with(visit.parent.name, t.fields[visit.parent.role])}
@@ -85,7 +97,7 @@ export function VisitDetail({
                   <div>
                     <strong>{t.visits.actions[h.action]}</strong>{' '}
                     <span className="muted">
-                      {t.visits.by(h.byName)} ({h.byRole === 'child' ? t.nav.child : t.fields[h.byRole]})
+                      {t.visits.by(h.byName)} ({h.byRole === 'child' ? t.parent.childLabel(childGender) : t.fields[h.byRole]})
                     </span>
                     <div className="timeline-time">{formatDateTime(h.at, locale)}</div>
                   </div>

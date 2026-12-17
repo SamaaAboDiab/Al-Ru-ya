@@ -58,10 +58,14 @@ export const getSchedule = (childId: string) =>
   serverGet<ScheduleItemDTO[]>(`/api/children/${encodeURIComponent(childId)}/schedule`);
 export const getDailyLog = (childId: string, date: string) =>
   serverGet<DailyLogDTO>(`/api/children/${encodeURIComponent(childId)}/daily-logs/${encodeURIComponent(date)}`);
+export const getDailyLogDates = (childId: string, from: string, to: string) =>
+  serverGet<{ date: string; count: number }[]>(`/api/children/${encodeURIComponent(childId)}/daily-logs?from=${from}&to=${to}`);
 export const getVisits = (childId: string) =>
   serverGet<VisitDTO[]>(`/api/children/${encodeURIComponent(childId)}/visits`);
 export const getVisit = (childId: string, visitId: string) =>
   serverGet<VisitDTO>(`/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}`);
+export const getVideoCallRoom = (childId: string, visitId: string) =>
+  serverGet<{ roomName: string }>(`/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}/call-room`);
 export const getConversations = (childId: string) =>
   serverGet<ConversationSummaryDTO[]>(`/api/children/${encodeURIComponent(childId)}/conversations`);
 export const getMessages = (childId: string, parentId: string) =>

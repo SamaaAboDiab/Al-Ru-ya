@@ -1,9 +1,7 @@
-import { Lock } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { ROLES, isIsoDate, todayIn } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
-import { DailyChecklist } from '@/components/daily/DailyChecklist';
-import { DayNav } from '@/components/daily/DayNav';
+import { ChildDayPanel } from '@/components/daily/ChildDayPanel';
 import { Forbidden } from '@/components/Forbidden';
 import { FormAlert } from '@/components/FormAlert';
 import { dictionaries } from '@/lib/i18n';
@@ -30,7 +28,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Search
 
   return (
     <>
-      <main className="page">
+      <main className="page day-page">
         <div className="page-head">
           <BackButton href="/child" label={t.nav.home} />
           <div>
@@ -39,21 +37,20 @@ export default async function MyDayPage({ searchParams }: { searchParams: Search
           </div>
         </div>
 
-        <section className="card stack">
-          <DayNav locale={locale} basePath="/child/day" date={date} today={log?.today ?? today} />
-          {log && !log.editable && (
-            <FormAlert tone="warning">
-              <span className="inline-icon">
-                <Lock size={14} aria-hidden /> {t.day.locked}
-              </span>
-            </FormAlert>
-          )}
-          {log ? (
-            <DailyChecklist key={date} locale={locale} childId={user.childId} log={log} />
-          ) : (
+        {log ? (
+          <ChildDayPanel
+            key={date}
+            locale={locale}
+            childId={user.childId}
+            date={date}
+            today={log.today}
+            log={log}
+          />
+        ) : (
+          <section className="day-checklist-card card">
             <FormAlert>{t.errors.INTERNAL}</FormAlert>
-          )}
-        </section>
+          </section>
+        )}
       </main>
     </>
   );

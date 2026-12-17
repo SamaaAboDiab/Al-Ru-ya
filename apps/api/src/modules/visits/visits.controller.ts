@@ -13,6 +13,11 @@ export async function getOne(req: Request<VisitParams>, res: Response) {
   ok(res, await visitsService.getVisit(req.user!, req.params.childId, req.params.visitId));
 }
 
+export async function getCallRoom(req: Request<VisitParams>, res: Response) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  ok(res, await visitsService.getCallRoom(req.user!, req.params.childId, req.params.visitId));
+}
+
 export async function create(req: Request<ChildParams>, res: Response) {
   ok(res, await visitsService.logVisit(req.user!, req.params.childId, req.body), 201);
 }

@@ -17,7 +17,7 @@ import { LogoMark } from '@/components/Logo';
 import { LogoutButton } from '@/components/LogoutButton';
 import { dictionaries } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
-import { getConversations, getCurrentUser, getLocale, getNotifications } from '@/lib/server';
+import { getChild, getConversations, getCurrentUser, getLocale, getNotifications } from '@/lib/server';
 
 /** The account screen from the design: who you are, where to go, and sign-out. */
 export default async function AccountPage() {
@@ -27,6 +27,7 @@ export default async function AccountPage() {
   const locale = await getLocale();
   const t = dictionaries[locale];
   const isChild = user.role === ROLES.CHILD;
+  const childProfile = isChild && user.childId ? await getChild(user.childId) : null;
 
   const [notifications, conversations] = await Promise.all([
     getNotifications(),
@@ -64,7 +65,7 @@ export default async function AccountPage() {
             <h2 className="profile-name">
               <bdi>{user.name}</bdi>
             </h2>
-            <p className="profile-role">{isChild ? t.nav.child : t.fields[user.role as 'mother' | 'father']}</p>
+            <p className="profile-role">{isChild ? t.parent.childLabel(childProfile?.gender) : t.fields[user.role as 'mother' | 'father']}</p>
             <p className="profile-email ltr">{user.email}</p>
           </div>
         </section>

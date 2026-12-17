@@ -22,6 +22,9 @@ const visitSchema = new Schema(
     child: { type: Schema.Types.ObjectId, ref: 'Child', required: true },
     /** The parent the child is with for this visit. */
     parent: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    mode: { type: String, enum: ['in_person', 'video'], default: 'in_person', required: true },
+    /** Private, unguessable Jitsi room name; never included in VisitDTOs. */
+    callRoom: { type: String, select: false },
     /** YYYY-MM-DD and HH:MM in the family's time zone. */
     date: { type: String, required: true },
     startTime: { type: String, required: true },

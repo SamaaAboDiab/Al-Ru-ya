@@ -27,7 +27,9 @@ export default async function MyVisitPage({ params }: { params: Promise<{ visitI
       <VisitDetail
         locale={locale}
         visit={visit}
+        childGender={child?.gender}
         back={{ href: '/child/visits', label: t.visits.myTitle }}
+        videoCallHref={visit.mode === 'video' ? `/child/visits/${visit.id}/call` : undefined}
         actions={
           visit.canEdit ? (
             <EditVisitDialog locale={locale} childId={user.childId} parents={child?.parents ?? []} visit={visit} />

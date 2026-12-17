@@ -35,11 +35,27 @@ export function PickerField({ locale, type, label, name, defaultValue, min, max,
   const shown = value ? (type === 'date' ? formatDate(value, locale) : formatTime(value, locale)) : null;
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
-  // Close on Escape or a click outside the field.
+  // Close on Escape or an outside click; ignore outside touch-scroll gestures.
   useEffect(() => {
     if (!open) return;
-    function onPointer(e: PointerEvent) {
-      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    let pointerStart: { id: number; x: number; y: number; outside: boolean } | null = null;
+    function onPointerDown(e: PointerEvent) {
+      pointerStart = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        outside: Boolean(root.current && !root.current.contains(e.target as Node)),
+      };
+    }
+    function onPointerUp(e: PointerEvent) {
+      if (!pointerStart || pointerStart.id !== e.pointerId) return;
+      const moved = Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y) > 8;
+      const endedOutside = Boolean(root.current && !root.current.contains(e.target as Node));
+      if (pointerStart.outside && endedOutside && !moved) setOpen(false);
+      pointerStart = null;
+    }
+    function onPointerCancel() {
+      pointerStart = null;
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -47,11 +63,15 @@ export function PickerField({ locale, type, label, name, defaultValue, min, max,
         setOpen(false);
       }
     }
-    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerCancel);
     root.current?.addEventListener('keydown', onKey);
     const el = root.current;
     return () => {
-      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('pointercancel', onPointerCancel);
       el?.removeEventListener('keydown', onKey);
     };
   }, [open]);

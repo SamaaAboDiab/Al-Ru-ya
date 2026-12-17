@@ -46,6 +46,7 @@ export async function registerParent(input: RegisterParentInput): Promise<UserDT
     passwordHash: await hashPassword(input.password),
     role: input.role,
     locale: input.locale,
+    ...(input.phone ? { phone: input.phone } : {}),
   });
   return toUserDTO(user.toObject());
 }

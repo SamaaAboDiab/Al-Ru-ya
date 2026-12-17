@@ -152,6 +152,10 @@ export function createAuthController(config: Config, deps: AuthDeps) {
     },
 
     async register(req: Request, res: Response) {
+      if (req.body.phone && req.body.phoneCode) {
+        await authService.assertEmailFree(req.body.email);
+        await phoneService.verifyRegistrationPhone(req.body.phone, req.body.phoneCode, config.JWT_SECRET);
+      }
       const user = await authService.registerParent(req.body);
       startSession(res, user);
       ok(res, user, 201);

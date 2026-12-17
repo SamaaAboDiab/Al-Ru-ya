@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { addDays, type Locale } from '@ruya/shared';
 import { dictionaries, formatDayLong } from '@/lib/i18n';
@@ -18,14 +18,17 @@ export function DayNav({ locale, basePath, date, today }: Props) {
         <ChevronLeft size={20} aria-hidden className="rtl-flip" />
       </Link>
       <div className="day-nav-label">
-        <strong>{formatDayLong(date, locale)}</strong>
-        {date === today ? (
-          <span className="chip chip-info">{t.today}</span>
-        ) : (
-          <Link href={basePath} className="day-nav-today">
-            {t.today}
-          </Link>
-        )}
+        <div className="day-nav-date">
+          <span className="day-nav-date-icon" aria-hidden><CalendarDays size={17} /></span>
+          <strong>{formatDayLong(date, locale)}</strong>
+          {date === today ? (
+            <span className="chip chip-info"><Check size={13} strokeWidth={2.8} aria-hidden />{t.today}</span>
+          ) : (
+            <Link href={basePath} className="day-nav-today">
+              {t.today}
+            </Link>
+          )}
+        </div>
       </div>
       {next <= today ? (
         <Link href={hrefFor(next)} className="icon-btn" aria-label={t.next} title={t.next}>
