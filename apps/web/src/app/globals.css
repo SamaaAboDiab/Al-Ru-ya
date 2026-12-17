@@ -111,6 +111,12 @@
   html[lang='ar'] body {
     font-size: 1.0625rem;
     line-height: 1.75;
+    font-family: Arial, sans-serif;
+  }
+
+  /* Keep every Arabic label, heading and number on the same visual face. */
+  html[lang='ar'] body * {
+    font-family: Arial, sans-serif;
   }
 
   h1,
@@ -2147,6 +2153,8 @@
   @media (max-width: 420px) { .parent-history-card { padding: var(--space-3); } .parent-history-day { border-radius: 12px; } }
 
   .day-page {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-5);
   }
 
@@ -5139,7 +5147,7 @@
     }
 
     .day-page {
-      gap: var(--space-4);
+      gap: var(--space-5);
     }
 
     .day-overview {
@@ -5147,7 +5155,7 @@
     }
 
     .day-overview-controls {
-      gap: var(--space-1);
+      gap: var(--space-2);
     }
 
     .day-overview-controls .day-nav {
@@ -5198,6 +5206,10 @@
 
       .day-overview-controls .daily-item-manager-label-short {
         display: none;
+      }
+
+      .daily-item-manager-trigger {
+        margin-inline-start: var(--space-2);
       }
     }
 
