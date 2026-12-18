@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
+import { computeCheckDigit } from '@ruya/shared';
 import { loadConfig } from '../src/config';
 import { createApp } from '../src/app';
 import { createLogger } from '../src/utils/logger';
@@ -68,7 +69,8 @@ export function nationalIdFor(birthDate: string, gender: 'male' | 'female' = 'ma
   const [year, month, day] = birthDate.split('-');
   const century = Number(year) >= 2000 ? '3' : '2';
   const genderDigit = gender === 'male' ? '1' : '2';
-  return `${century}${year.slice(2)}${month}${day}${governorate}${String(serial).padStart(3, '0')}${genderDigit}1`;
+  const first13 = `${century}${year.slice(2)}${month}${day}${governorate}${String(serial).padStart(3, '0')}${genderDigit}`;
+  return `${first13}${computeCheckDigit(first13)}`;
 }
 
 /** The body for POST /api/auth/signup (the last step for link, Google and phone sign-ups). */

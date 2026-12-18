@@ -27,12 +27,18 @@ export function normalizeNationalId(value: string) {
   return toLatinDigits(value).replace(/[\s\-]/g, '');
 }
 
-/**
- * Digit 14 is a check digit. The Civil Status Authority has not published its algorithm, so this
- * is the one place to plug it in: return false when `digits` fails it. Until then it accepts all.
- */
-export function isCheckDigitValid(_digits: string): boolean {
-  return true;
+const CHECK_WEIGHTS = [2, 7, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+
+/** The 14th digit, worked out from the first 13: (11 - (weighted sum mod 11)) mod 10. */
+export function computeCheckDigit(first13: string): number {
+  let sum = 0;
+  for (let i = 0; i < 13; i++) sum += Number(first13[i]) * CHECK_WEIGHTS[i];
+  return (11 - (sum % 11)) % 10;
+}
+
+/** Whether digit 14 matches the other thirteen. `digits` is 14 plain digits. */
+export function isCheckDigitValid(digits: string): boolean {
+  return Number(digits[13]) === computeCheckDigit(digits);
 }
 
 /**

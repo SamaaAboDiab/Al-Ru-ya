@@ -9,6 +9,8 @@ export const GOVERNORATES = {
   '02': { ar: 'الإسكندرية', en: 'Alexandria' },
   '03': { ar: 'بورسعيد', en: 'Port Said' },
   '04': { ar: 'السويس', en: 'Suez' },
+  '05': { ar: 'حلوان', en: 'Helwan' },
+  '06': { ar: 'السادس من أكتوبر', en: '6th of October' },
   '11': { ar: 'دمياط', en: 'Damietta' },
   '12': { ar: 'الدقهلية', en: 'Dakahlia' },
   '13': { ar: 'الشرقية', en: 'Sharqia' },

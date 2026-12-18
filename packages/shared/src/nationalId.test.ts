@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskNationalId, parseNationalId } from './nationalId';
+import { computeCheckDigit, maskNationalId, parseNationalId } from './nationalId';
 import { checkFullName } from './fullName';
 
 const NOW = new Date('2026-06-01T00:00:00Z');
@@ -24,8 +24,20 @@ describe('parseNationalId', () => {
   });
 
   it('flags code 88 as born abroad', () => {
-    const r = parseNationalId('29001018800011', NOW);
+    const r = parseNationalId('29001018800018', NOW);
     expect(r.ok && r.info.bornAbroad).toBe(true);
+  });
+
+  it('checks digit 14 against the other thirteen', () => {
+    expect(computeCheckDigit('2900101210543')).toBe(1);
+    expect(parseNationalId('29001012105432', NOW)).toEqual({ ok: false, reason: 'NATIONAL_ID_CHECK_INVALID' });
+  });
+
+  it('accepts the older Helwan (05) and 6th of October (06) codes', () => {
+    for (const code of ['05', '06']) {
+      const first13 = `2900101${code}0543`.slice(0, 13).padEnd(13, '0');
+      expect(parseNationalId(`${first13}${computeCheckDigit(first13)}`, NOW).ok).toBe(true);
+    }
   });
 
   it.each([
@@ -41,7 +53,7 @@ describe('parseNationalId', () => {
   });
 
   it('knows leap days', () => {
-    expect(parseNationalId('29602291200011', NOW).ok).toBe(true); // 1996-02-29
+    expect(parseNationalId('29602291200019', NOW).ok).toBe(true); // 1996-02-29
     expect(parseNationalId('29702291200011', NOW).ok).toBe(false); // 1997-02-29
   });
 });
