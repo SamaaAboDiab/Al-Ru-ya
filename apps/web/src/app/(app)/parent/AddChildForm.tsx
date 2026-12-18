@@ -3,9 +3,8 @@
 import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import type { ChildDTO, Locale } from '@ruya/shared';
+import { NationalIdField } from '@/components/auth/NationalIdField';
 import { Field } from '@/components/Field';
-import { PickerField } from '@/components/PickerField';
-import { ChoiceField } from '@/components/ChoiceField';
 import { FormAlert } from '@/components/FormAlert';
 import { SubmitButton } from '@/components/SubmitButton';
 import { dictionaries } from '@/lib/i18n';
@@ -15,15 +14,14 @@ export function AddChildForm({ locale, onDone }: { locale: Locale; onDone: () =>
   const t = dictionaries[locale];
   const router = useRouter();
   const { pending, formError, fieldErrors, submit } = useApiForm<ChildDTO>(locale);
-  const today = new Date().toISOString().slice(0, 10);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    // Birth date, gender and governorate are read from the national ID on the server.
     const result = await submit('/api/children', {
       name: form.get('name'),
-      birthDate: form.get('birthDate'),
-      gender: form.get('gender'),
+      nationalId: form.get('nationalId'),
     });
     if (result.ok) {
       onDone();
@@ -34,26 +32,20 @@ export function AddChildForm({ locale, onDone }: { locale: Locale; onDone: () =>
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
       {formError && <FormAlert>{formError}</FormAlert>}
-      <Field label={t.fields.childName} name="name" required autoFocus error={fieldErrors.name} />
-      <PickerField
-        locale={locale}
-        label={t.fields.birthDate}
-        name="birthDate"
-        type="date"
-        max={today}
+      <Field
+        label={t.identity.fullNameChild}
+        name="name"
+        placeholder={t.fields.namePlaceholder}
+        hint={t.identity.fullNameHint}
         required
-        error={fieldErrors.birthDate}
+        autoFocus
+        error={fieldErrors.name}
       />
-      <ChoiceField
-        label={t.fields.childGender}
-        name="gender"
-        required
-        options={[
-          { value: 'male', label: t.fields.boy },
-          { value: 'female', label: t.fields.girl },
-        ]}
-        error={fieldErrors.gender}
-        variant="chips"
+      <NationalIdField
+        locale={locale}
+        label={t.identity.nationalIdChild}
+        hint={t.identity.nationalIdChildHint}
+        error={fieldErrors.nationalId}
       />
       <SubmitButton className="btn btn-primary btn-block" loading={pending}>
         {t.parent.addChild}

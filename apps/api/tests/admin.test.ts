@@ -76,7 +76,7 @@ describe('admin dashboard', () => {
     expect(familySummary.parents).toHaveLength(2);
     expect(familySummary.parents.every((parent: { email: string }) => parent.email.endsWith('@example.com'))).toBe(true);
     expect(familySummary).toMatchObject({
-      children: [{ name: 'Yassin', hasAccount: true }],
+      children: [{ name: 'ياسين أحمد محمد علي', hasAccount: true }],
       registeredAccounts: 3,
       visits: 1,
       videoVisits: 1,
@@ -88,15 +88,15 @@ describe('admin dashboard', () => {
     expect(file.status).toBe(200);
     expect(file.body.data.visits).toHaveLength(1);
     expect(file.body.data.visits[0]).toMatchObject({
-      childName: 'Yassin',
-      parentName: 'Mona',
+      childName: 'ياسين أحمد محمد علي',
+      parentName: 'منى أحمد محمد علي',
       mode: 'video',
       date: '2099-01-01',
     });
     expect(file.body.data.visits[0].callRoom).toBeUndefined();
     expect(file.body.data.calls).toHaveLength(1);
     expect(file.body.data.calls[0]).toMatchObject({
-      participantName: 'Yassin',
+      participantName: 'ياسين أحمد محمد علي',
       participantRole: 'child',
       type: 'audio',
     });

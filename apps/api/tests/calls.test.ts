@@ -93,7 +93,7 @@ describe('call webhook', () => {
 
     await post(event(room, f.fatherId, 'PARTICIPANT_LEFT', start + 90_000));
     const row = await CallSessionModel.findOne().lean();
-    expect(row).toMatchObject({ source: 'server', participantName: 'Ali', participantRole: 'father' });
+    expect(row).toMatchObject({ source: 'server', participantName: 'علي أحمد محمد حسن', participantRole: 'father' });
     expect(String(row!.visit)).toBe(visitId);
     expect(row!.endedAt!.getTime() - row!.startedAt.getTime()).toBe(90_000);
   });

@@ -31,7 +31,7 @@ describe('child profiles', () => {
       .send({ name: FOUR_PART_NAME, nationalId: nationalIdFor('2015-05-20', 'female', '21') });
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ birthDate: '2015-05-20', gender: 'female', governorateCode: '21' });
-    expect(res.body.data.nationalIdMasked).toMatch(/^2150•+\d$/);
+    expect(res.body.data.nationalIdMasked).toMatch(/^3150•+\d$/);
   });
 
   it('rejects a national ID with a future birth date, a bad governorate, or the wrong length', async () => {

@@ -104,6 +104,14 @@ Monorepo (npm workspaces): `apps/api` (Express 5 + Mongoose + Zod)، `apps/web` 
 6. فحص الموبايل (الاستخدام الأساسي PWA) وتحسين الـ service worker (offline shell، badge PNG). (#17)
 - 🔧 سكيلات: `frontend-design:frontend-design`، `design:design-system`، `design:design-critique`، `design:accessibility-review`، `design:ux-copy`، `design:design-handoff`، `mobile-ui-ux-review:mobile-ui-ux-review`، `gov-enterprise-design:gov-enterprise-design` (لهوية رسمية لوحة الإدارة).
 
+
+### حالة المرحلة 3 (جزئية)
+- ✅ صفحات خطأ (error.tsx) و404 (
+ot-found.tsx) بالعربي/الإنجليزي مع إعادة المحاولة.
+- ✅ service worker: صفحة offline فقط (offline.html)؛ لا يُخزَّن أي بيانات خاصة.
+- ✔️ موجود أصلًا: tokens وطبقات CSS وreduced-motion.
+- ⏭️ لم يُنفَّذ: dark mode (يحتاج استبدال نحو 230 لون ثابت وفحص بصري)، تقسيم i18n.ts (83KB)، إعادة تصميم تجربة الطفل، تصدير PDF والتذكيرات، badge PNG.
+
 ### المرحلة 4 — الإطلاق
 Staging منفصل، تجربة مع عيلتين حقيقيتين، مراجعة قانونية لسياسة الخصوصية وتسجيل المكالمات، ثم production.
 

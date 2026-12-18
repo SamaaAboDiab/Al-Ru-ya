@@ -1,9 +1,25 @@
+// Only a tiny offline page is cached. App pages and API responses are never stored:
+// they hold private family data, and a stale copy would be worse than an error.
+const SHELL_CACHE = 'ruya-shell-v1';
+const OFFLINE_URL = '/offline.html';
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== SHELL_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// When a page navigation fails because there is no network, show the offline page instead of the browser's.
+self.addEventListener('fetch', (event) => {
+  if (event.request.mode !== 'navigate') return;
+  event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_URL)));
 });
 
 self.addEventListener('push', (event) => {
