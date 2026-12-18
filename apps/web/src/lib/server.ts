@@ -4,6 +4,8 @@ import type {
   ApiResponse,
   AdminDashboardDTO,
   AdminFamilyFileDTO,
+  AdminMailSettingsDTO,
+  AdminMailStatusDTO,
   AuthMethodsDTO,
   CallRoomDTO,
   ChildDTO,
@@ -79,5 +81,7 @@ export const getNotifications = () => serverGet<NotificationListDTO>('/api/notif
 export const getInvitationPreview = (token: string) =>
   serverGet<InvitationPreviewDTO>(`/api/invitations/${encodeURIComponent(token)}`);
 export const getAdminDashboard = (page = 1) => serverGet<AdminDashboardDTO>(`/api/admin/dashboard?page=${page}`);
+export const getAdminMailSettings = () => serverGet<AdminMailSettingsDTO>('/api/admin/mail');
+export const getAdminMailStatus = () => serverGet<AdminMailStatusDTO>('/api/admin/mail/status');
 export const getAdminFamilyFile = (familyId: string) =>
   serverGet<AdminFamilyFileDTO>(`/api/admin/families/${encodeURIComponent(familyId)}`);

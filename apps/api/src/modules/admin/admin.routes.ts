@@ -7,6 +7,7 @@ import { validateBody } from '../../middlewares/validate';
 import { ok } from '../../utils/respond';
 import { hashNationalId } from '../auth/nationalId';
 import * as adminService from './admin.service';
+import * as mailService from './mail.service';
 
 const ADMIN_PAGE_SIZE = 24;
 
@@ -16,7 +17,7 @@ const positiveInt = (value: unknown, fallback: number, max: number) => {
 };
 
 /** Every look at family data is written down first; if that fails the request fails too. */
-function audit(req: Request, action: 'dashboard' | 'family' | 'search', target?: string) {
+function audit(req: Request, action: 'dashboard' | 'family' | 'search' | 'mail', target?: string) {
   return AdminAccessModel.create({ admin: req.user!.id, action, ...(target ? { target } : {}), ip: req.ip });
 }
 
@@ -37,6 +38,37 @@ export function adminRoutes(config: Config) {
     void audit(req, 'search')
       .then(() => adminService.searchFamilyIdsByNationalId(hashNationalId(req.body.nationalId, config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET)))
       .then((familyIds) => ok(res, { familyIds }))
+      .catch(next);
+  });
+  // Outgoing email: settings, a test send, and the messages that failed. Every call is audited.
+  router.get('/mail', (req, res, next) => {
+    void audit(req, 'mail', 'settings')
+      .then(() => mailService.getMailSettings(config))
+      .then((settings) => ok(res, settings))
+      .catch(next);
+  });
+  router.put('/mail', validateBody(mailService.mailSettingsInput), (req, res, next) => {
+    void audit(req, 'mail', 'save')
+      .then(() => mailService.saveMailSettings(config, req.body, req.user!.id))
+      .then((settings) => ok(res, settings))
+      .catch(next);
+  });
+  router.post('/mail/test', validateBody(mailService.mailTestInput), (req, res, next) => {
+    void audit(req, 'mail', 'test')
+      .then(() => mailService.sendTestMail(config, req.body.to))
+      .then((result) => ok(res, result))
+      .catch(next);
+  });
+  router.get('/mail/status', (req, res, next) => {
+    void audit(req, 'mail', 'status')
+      .then(() => mailService.getMailStatus())
+      .then((status) => ok(res, status))
+      .catch(next);
+  });
+  router.post('/mail/retry-dead', (req, res, next) => {
+    void audit(req, 'mail', 'retry')
+      .then(() => mailService.retryDeadMails())
+      .then((result) => ok(res, result))
       .catch(next);
   });
   router.get('/families/:familyId', (req, res, next) => {

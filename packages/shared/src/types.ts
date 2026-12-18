@@ -313,3 +313,20 @@ export type ApiFailure = {
   error: { code: ErrorCode; message: string; fields?: Record<string, string> };
 };
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
+
+export interface AdminMailSettingsDTO {
+  /** Where emails are sent from right now: saved settings, the server environment, or nowhere (only logged). */
+  source: 'database' | 'env' | 'none';
+  enabled: boolean;
+  host: string;
+  port: number;
+  user: string;
+  from: string;
+  hasPassword: boolean;
+  updatedAt?: string;
+}
+
+export interface AdminMailStatusDTO {
+  counts: { pending: number; dead: number; done: number };
+  failures: { id: string; to: string; subject: string; status: 'pending' | 'dead'; attempts: number; lastError: string; at: string }[];
+}

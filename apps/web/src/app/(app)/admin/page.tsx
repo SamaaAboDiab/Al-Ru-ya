@@ -23,6 +23,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           <h1 className="page-title">{t.admin.title}</h1>
           <p className="page-subtitle">{t.admin.subtitle}</p>
         </div>
+        <Link className="btn btn-secondary" href="/admin/mail">
+          {t.admin.mail.link}
+        </Link>
       </div>
 
       <p className="admin-data-notice">{t.admin.dataNotice}</p>

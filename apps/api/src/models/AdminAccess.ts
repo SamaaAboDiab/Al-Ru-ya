@@ -4,7 +4,7 @@ import { Schema, model, type InferSchemaType } from 'mongoose';
 const adminAccessSchema = new Schema(
   {
     admin: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    action: { type: String, enum: ['dashboard', 'family', 'search'], required: true },
+    action: { type: String, enum: ['dashboard', 'family', 'search', 'mail'], required: true },
     /** The family file that was opened, for action "family". */
     target: { type: String },
     ip: { type: String },
