@@ -11,9 +11,9 @@ import { dictionaries } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
 import { useApiForm } from '@/lib/useApiForm';
 
-type Props = { locale: Locale; next?: string; email?: string };
+type Props = { locale: Locale; next?: string; email?: string; adminOnly?: boolean };
 
-export function LoginForm({ locale, next, email }: Props) {
+export function LoginForm({ locale, next, email, adminOnly = false }: Props) {
   const t = dictionaries[locale];
   const router = useRouter();
   const { pending, formError, fieldErrors, submit } = useApiForm<UserDTO>(locale);
@@ -28,12 +28,12 @@ export function LoginForm({ locale, next, email }: Props) {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    const result = await submit('/api/auth/login', {
+    const result = await submit(adminOnly ? '/api/auth/admin-login' : '/api/auth/login', {
       email: form.get('email'),
       password: form.get('password'),
     });
     if (result.ok) {
-      router.replace(next ?? homeFor(result.data.role));
+      router.replace(adminOnly ? '/admin' : next ?? homeFor(result.data.role));
       router.refresh();
     }
   }
@@ -74,7 +74,7 @@ export function LoginForm({ locale, next, email }: Props) {
         {t.login.forgot}
       </Link>
       <SubmitButton className="btn btn-primary btn-lg btn-block" loading={pending}>
-        {t.login.submit}
+        {adminOnly ? t.admin.loginSubmit : t.login.submit}
       </SubmitButton>
     </form>
   );

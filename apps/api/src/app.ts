@@ -18,6 +18,7 @@ import { visitRoutes } from './modules/visits/visits.routes';
 import { notificationRoutes } from './modules/notifications/notifications.routes';
 import { messageRoutes } from './modules/messages/messages.routes';
 import { photoRoutes } from './modules/photos/photos.routes';
+import { adminRoutes } from './modules/admin/admin.routes';
 
 export function createApp(
   config: Config,
@@ -48,6 +49,7 @@ export function createApp(
     res.json({ success: true, data: { status: 'ok' } });
   });
   app.use('/api/auth', authRoutes(config, limiter(20), { ...mailDeps, sms }));
+  app.use('/api/admin', adminRoutes(config));
   app.use(
     '/api/children/:childId/invitations',
     childInvitationRoutes(config, mailDeps, limiter(20)),

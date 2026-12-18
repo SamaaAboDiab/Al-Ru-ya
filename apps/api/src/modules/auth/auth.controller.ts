@@ -63,7 +63,11 @@ export function createAuthController(config: Config, deps: AuthDeps) {
   const toWeb = (path: string) => `${deps.webOrigin}${path}`;
 
   function startSession(res: Response, user: UserDTO) {
-    const token = signToken({ id: user.id, role: user.role }, config.JWT_SECRET, config.JWT_EXPIRES_IN_DAYS);
+    const token = signToken({
+      id: user.id,
+      role: user.role,
+      ...(config.ADMIN_USER_IDS.includes(user.id) ? { adminUserId: user.id } : {}),
+    }, config.JWT_SECRET, config.JWT_EXPIRES_IN_DAYS);
     res.cookie(AUTH_COOKIE, token, {
       ...cookieOptions,
       maxAge: config.JWT_EXPIRES_IN_DAYS * 24 * 60 * 60 * 1000,
@@ -167,6 +171,15 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       ok(res, user);
     },
 
+    async adminLogin(req: Request, res: Response) {
+      const user = await authService.login(req.body);
+      if (!config.ADMIN_USER_IDS.includes(user.id)) {
+        throw new AppError(403, ERROR_CODES.ADMIN_REQUIRED, 'This account is not an administrator');
+      }
+      startSession(res, user);
+      ok(res, user);
+    },
+
     async emailLink(req: Request, res: Response) {
       await passwordless.requestEmailLink(req.body, passwordlessDeps);
       res.status(204).end();
@@ -221,7 +234,11 @@ export function createAuthController(config: Config, deps: AuthDeps) {
     },
 
     async me(req: Request, res: Response) {
-      ok(res, await authService.getUser(req.user!.id));
+      const user = await authService.getUser(req.user!.id);
+      const isAdmin = Boolean(
+        req.user!.adminUserId === req.user!.id && config.ADMIN_USER_IDS.includes(req.user!.id),
+      );
+      ok(res, { ...user, ...(isAdmin ? { isAdmin: true } : {}) });
     },
   };
 }

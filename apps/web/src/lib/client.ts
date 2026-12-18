@@ -7,7 +7,12 @@ export type ClientResult<T> =
 export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Browser-side API call through the same-origin /api rewrite. A Blob (an image) is sent as-is. */
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<ClientResult<T>> {
+export async function apiRequest<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: { keepalive?: boolean } = {},
+): Promise<ClientResult<T>> {
   let res: Response;
   try {
     const isFile = body instanceof Blob;
@@ -16,6 +21,7 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
       headers: body === undefined ? undefined : { 'content-type': isFile ? body.type : 'application/json' },
       body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
       credentials: 'same-origin',
+      keepalive: options.keepalive,
     });
   } catch {
     return { ok: false, code: 'NETWORK' };
@@ -32,4 +38,6 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
 }
 
 export const apiPost = <T>(path: string, body?: unknown) => apiRequest<T>('POST', path, body);
+export const apiPostKeepalive = <T>(path: string, body?: unknown) =>
+  apiRequest<T>('POST', path, body, { keepalive: true });
 export const apiGet = <T>(path: string) => apiRequest<T>('GET', path);

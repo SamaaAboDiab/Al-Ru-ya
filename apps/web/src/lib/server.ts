@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import type {
   ApiResponse,
+  AdminDashboardDTO,
+  AdminFamilyFileDTO,
   AuthMethodsDTO,
   ChildDTO,
   ConversationSummaryDTO,
@@ -75,3 +77,6 @@ export const getMessages = (childId: string, parentId: string) =>
 export const getNotifications = () => serverGet<NotificationListDTO>('/api/notifications');
 export const getInvitationPreview = (token: string) =>
   serverGet<InvitationPreviewDTO>(`/api/invitations/${encodeURIComponent(token)}`);
+export const getAdminDashboard = () => serverGet<AdminDashboardDTO>('/api/admin/dashboard');
+export const getAdminFamilyFile = (familyId: string) =>
+  serverGet<AdminFamilyFileDTO>(`/api/admin/families/${encodeURIComponent(familyId)}`);

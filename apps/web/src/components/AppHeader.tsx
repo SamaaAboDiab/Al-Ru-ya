@@ -1,4 +1,4 @@
-import { Bell, Phone } from 'lucide-react';
+import { Bell, Phone, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { ROLES, type Locale, type UserDTO } from '@ruya/shared';
 import { dictionaries, formatNumber } from '@/lib/i18n';
@@ -50,6 +50,17 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
           >
             <Phone size={20} aria-hidden />
           </Link>
+          {user.isAdmin && (
+            <Link
+              href="/admin"
+              prefetch={true}
+              className="icon-btn admin-shortcut"
+              aria-label={t.nav.admin}
+              title={t.nav.admin}
+            >
+              <ShieldCheck size={20} aria-hidden />
+            </Link>
+          )}
           <Link href="/notifications" prefetch={true} className="icon-btn bell" aria-label={bellLabel} title={bellLabel}>
             <Bell size={20} aria-hidden />
             {unread > 0 && (

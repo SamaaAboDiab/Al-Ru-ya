@@ -32,6 +32,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       <p className="auth-footer">
         {t.login.noAccount} <Link href={`/register${carry ? `?${carry}` : ''}`}>{t.login.toRegister}</Link>
       </p>
+      <p className="auth-footer">
+        <Link href="/admin/login">{t.admin.loginLink}</Link>
+      </p>
     </AuthShell>
   );
 }

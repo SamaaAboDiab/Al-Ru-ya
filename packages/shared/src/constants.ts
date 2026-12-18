@@ -96,6 +96,8 @@ export const VISIT_STATUSES = {
 export type VisitStatus = (typeof VISIT_STATUSES)[keyof typeof VISIT_STATUSES];
 export const VISIT_MODES = ['in_person', 'video'] as const;
 export type VisitMode = (typeof VISIT_MODES)[number];
+export const CALL_TYPES = ['audio', 'video'] as const;
+export type CallType = (typeof CALL_TYPES)[number];
 /** The two parent-reported events that bracket an in-person visit. */
 export const VISIT_HANDOFF_ACTIONS = ['picked_up', 'dropped_off'] as const;
 export type VisitHandoffAction = (typeof VISIT_HANDOFF_ACTIONS)[number];

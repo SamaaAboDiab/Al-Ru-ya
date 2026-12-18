@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CANCEL_NOTE_MAX,
   CANCEL_REASONS,
+  CALL_TYPES,
   CHILD_GENDERS,
   DAILY_ITEMS,
   DAILY_LOG_ITEMS,
@@ -216,6 +217,9 @@ export const visitSchema = z
   })
   .refine((v) => !v.endTime || v.endTime > v.startTime, { message: 'END_BEFORE_START', path: ['endTime'] });
 export type VisitInput = z.infer<typeof visitSchema>;
+
+export const callSessionSchema = z.object({ type: z.enum(CALL_TYPES) });
+export type CallSessionInput = z.infer<typeof callSessionSchema>;
 
 export const visitHandoffSchema = z.object({
   action: z.enum(VISIT_HANDOFF_ACTIONS),

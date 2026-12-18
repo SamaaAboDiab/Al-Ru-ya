@@ -26,6 +26,7 @@ export default async function ParentVideoCallPage({ params, searchParams }: Prop
     <VideoCallSession
       locale={locale}
       visit={visit}
+      childId={childId}
       roomName={callRoom.roomName}
       displayName={user.name}
       backHref={`/parent/children/${childId}/visits/${visit.id}`}

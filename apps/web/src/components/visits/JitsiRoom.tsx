@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@ruya/shared';
 import { dictionaries } from '@/lib/i18n';
+import { apiPost, apiPostKeepalive } from '@/lib/client';
 
 type JitsiOptions = {
   roomName: string;
@@ -34,15 +35,18 @@ declare global {
   }
 }
 
-export function JitsiRoom({ locale, roomName, displayName, callType }: {
+export function JitsiRoom({ locale, roomName, displayName, callType, childId, visitId }: {
   locale: Locale;
   roomName: string;
   displayName: string;
   callType: 'audio' | 'video';
+  childId: string;
+  visitId: string;
 }) {
   const t = dictionaries[locale].visits;
   const container = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [callLogError, setCallLogError] = useState(false);
 
   useEffect(() => {
     const node = container.current;
@@ -50,6 +54,38 @@ export function JitsiRoom({ locale, roomName, displayName, callType }: {
 
     let disposed = false;
     let api: JitsiApi | null = null;
+    let sessionId: string | undefined;
+    let startRequest: Promise<void> | undefined;
+    let endRequested = false;
+    let endSent = false;
+    const sessionsPath = `/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}/call-sessions`;
+    const endSession = () => {
+      endRequested = true;
+      if (!sessionId || endSent) return;
+      endSent = true;
+      void apiPostKeepalive(`${sessionsPath}/${encodeURIComponent(sessionId)}/end`).then((result) => {
+        if (result.ok || disposed) return;
+        setCallLogError(true);
+      });
+    };
+    const startSession = () => {
+      if (endSent) {
+        sessionId = undefined;
+        startRequest = undefined;
+        endRequested = false;
+        endSent = false;
+      }
+      if (startRequest) return;
+      startRequest = apiPost<{ id: string }>(sessionsPath, { type: callType }).then((result) => {
+        if (!result.ok) {
+          startRequest = undefined;
+          if (!disposed) setCallLogError(true);
+          return;
+        }
+        sessionId = result.data.id;
+        if (endRequested) endSession();
+      });
+    };
     const loadTimeout = window.setTimeout(() => {
       if (!disposed) setStatus('error');
     }, 15000);
@@ -80,7 +116,11 @@ export function JitsiRoom({ locale, roomName, displayName, callType }: {
         },
         onload: () => setStatus('ready'),
       });
-      api.addListener('videoConferenceJoined', () => setStatus('ready'));
+      api.addListener('videoConferenceJoined', () => {
+        setStatus('ready');
+        startSession();
+      });
+      api.addListener('videoConferenceLeft', endSession);
     };
     const onError = () => {
       window.clearTimeout(loadTimeout);
@@ -108,10 +148,11 @@ export function JitsiRoom({ locale, roomName, displayName, callType }: {
       window.clearTimeout(loadTimeout);
       script?.removeEventListener('load', onLoad);
       script?.removeEventListener('error', onError);
+      endSession();
       api?.dispose();
       node.replaceChildren();
     };
-  }, [callType, displayName, locale, roomName]);
+  }, [callType, childId, displayName, locale, roomName, visitId]);
 
   return (
     <section className="video-call-frame" aria-label={t.videoCallTitle}>
@@ -121,6 +162,7 @@ export function JitsiRoom({ locale, roomName, displayName, callType }: {
           <p>{status === 'error' ? t.videoCallError : t.videoCallLoading}</p>
         </div>
       )}
+      {callLogError && <p className="video-call-log-error" role="status">{t.callLogError}</p>}
     </section>
   );
 }

@@ -22,6 +22,7 @@ export function authRoutes(config: Config, authLimiter: RequestHandler, deps: Au
   router.get('/methods', controller.methods);
   router.post('/register', authLimiter, validateBody(registerParentSchema), controller.register);
   router.post('/login', authLimiter, validateBody(loginSchema), controller.login);
+  router.post('/admin-login', authLimiter, validateBody(loginSchema), controller.adminLogin);
 
   // Passwordless: an emailed link, then (for newcomers) one last step to create the account.
   router.post('/email-link', authLimiter, validateBody(emailLinkSchema), controller.emailLink);

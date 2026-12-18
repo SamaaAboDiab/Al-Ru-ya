@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarPlus, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   FAMILY_TIMEZONE,
   SCHEDULE_DAYS,
@@ -9,7 +9,7 @@ import {
   type ScheduleItemDTO,
 } from '@ruya/shared';
 import { Dialog } from '@/components/Dialog';
-import { dictionaries, formatTime } from '@/lib/i18n';
+import { dictionaries, formatNumber, formatTime } from '@/lib/i18n';
 import { DeleteScheduleItem } from './DeleteScheduleItem';
 import { ScheduleItemForm } from './ScheduleItemForm';
 
@@ -41,9 +41,19 @@ export function WeekSchedule({ locale, childId, items, editable }: Props) {
   const byDay = new Map<ScheduleDay, ScheduleItemDTO[]>(SCHEDULE_DAYS.map((d) => [d, []]));
   for (const item of items) byDay.get(item.day)?.push(item);
   for (const list of byDay.values()) list.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const activeDays = [...byDay.values()].filter((dayItems) => dayItems.length > 0).length;
 
   return (
     <div className="week">
+      <section className="week-overview" aria-label={s.weekOverview}>
+        <span className="week-overview-icon">
+          <CalendarDays size={21} aria-hidden />
+        </span>
+        <div>
+          <h2>{s.weekOverview}</h2>
+          <p>{s.weekSummary(formatNumber(items.length, locale), formatNumber(activeDays, locale))}</p>
+        </div>
+      </section>
       {SCHEDULE_DAYS.map((day) => {
         const dayItems = byDay.get(day)!;
         const isToday = day === today;

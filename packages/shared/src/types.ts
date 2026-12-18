@@ -1,5 +1,6 @@
 import type {
   CancelReason,
+  CallType,
   ChildGender,
   DailyItem,
   DailyCategory,
@@ -30,6 +31,8 @@ export interface UserDTO {
   email: string;
   role: Role;
   locale: Locale;
+  /** Present only when this session belongs to an email allowlisted for administration. */
+  isAdmin?: boolean;
   /** Set only for child accounts: the child profile this login belongs to. */
   childId?: string;
   /** Verified mobile (E.164), when the person added one. */
@@ -37,6 +40,78 @@ export interface UserDTO {
   /** Present when the person has a profile photo. Only family members can load it. */
   photoUrl?: string;
 }
+
+export interface AdminParentDTO {
+  id: string;
+  name: string;
+  email: string;
+  role: ParentRole;
+}
+
+export interface AdminFamilySummaryDTO {
+  id: string;
+  parents: AdminParentDTO[];
+  children: { id: string; name: string; hasAccount: boolean }[];
+  registeredAccounts: number;
+  totalMembers: number;
+  pendingInvitations: number;
+  visits: number;
+  videoVisits: number;
+  calls: number;
+  latestVisitAt?: string;
+}
+
+export interface AdminDashboardDTO {
+  metrics: {
+    families: number;
+    accounts: number;
+    children: number;
+    childAccounts: number;
+    visits: number;
+    videoVisits: number;
+    calls: number;
+  };
+  families: AdminFamilySummaryDTO[];
+}
+
+export type AdminFamilyFileDTO = Omit<AdminFamilySummaryDTO, 'children' | 'visits' | 'calls'> & {
+  children: {
+    id: string;
+    name: string;
+    birthDate: string;
+    hasAccount: boolean;
+    account?: { name: string; email: string; createdAt: string };
+    invitations: { email: string; status: InviteStatus; createdAt: string; expiresAt: string }[];
+  }[];
+  visits: {
+    id: string;
+    childId: string;
+    childName: string;
+    parentName: string;
+    date: string;
+    startTime: string;
+    endTime?: string;
+    mode: VisitMode;
+    status: VisitStatus;
+    location?: string;
+    cancelReason?: { code?: CancelReason; note?: string };
+    history: VisitHistoryEntry[];
+    handoffs: VisitHandoffDTO[];
+    createdAt: string;
+  }[];
+  calls: {
+    id: string;
+    visitId: string;
+    childId: string;
+    childName: string;
+    participantName: string;
+    participantRole: Role;
+    type: CallType;
+    startedAt: string;
+    endedAt?: string;
+    durationSeconds?: number;
+  }[];
+};
 
 export interface ChildDTO {
   id: string;

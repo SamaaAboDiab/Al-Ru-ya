@@ -94,6 +94,12 @@ On a phone, open **Account → Settings** to enable visit push notifications or 
 
 To enable push on the API, generate a VAPID key pair from `apps/api` with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in the API environment. Use a `mailto:` or HTTPS URL for the subject, and keep the private key secret—never commit it.
 
+### Admin dashboard — لوحة الإدارة
+
+The read-only family dashboard is restricted to MongoDB user IDs listed in the API environment variable `ADMIN_USER_IDS`, separated by commas. Create the administrator's normal account first, get its `id` from the authenticated `GET /api/auth/me` response, set `ADMIN_USER_IDS=<that id>`, then open `/admin/login` and sign in with that account. The dedicated admin login rejects accounts that are not on the allowlist. Use IDs rather than emails so public account registration can never claim administrator access. Admins can view family account status, visit history and app-reported call join/end times. Call logs are operational records, not tamper-proof or legal evidence; an unexpected browser close may leave the end time missing. Subscription/payment status is not tracked.
+
+لوحة الإدارة للقراءة فقط ومقفولة على معرّفات مستخدمي MongoDB الموجودة في متغير بيئة الـ API باسم `ADMIN_USER_IDS`، وافصل بين المعرّفات بفواصل. أنشئ حساب الإدارة العادي أولًا، وخذ قيمة `id` من استجابة `GET /api/auth/me` بعد تسجيل الدخول، ثم أضفها إلى `ADMIN_USER_IDS`. بعد ذلك افتح `/admin/login` وسجّل الدخول بالحساب المعتمد؛ صفحة الدخول ترفض الحسابات غير الموجودة في القائمة. استخدام المعرّف بدل البريد يمنع التسجيل العام من منح صلاحية الإدارة لنفسه. تعرض اللوحة حالة الحسابات وسجل الزيارات وأوقات الانضمام والمغادرة التي يسجلها التطبيق. سجل المكالمات تشغيلي وليس دليلًا رسميًا أو محميًا من التلاعب؛ وقد لا يظهر وقت الانتهاء إذا أُغلق المتصفح فجأة. لا يوجد حاليًا تتبّع للمدفوعات أو الاشتراكات.
+
 من الموبايل، افتح **حسابي ← الإعدادات** لتفعيل إشعارات الزيارات أو تثبيت الرؤية على الشاشة الرئيسية. التنبيهات بتوصلك عند تسجيل الزيارة أو تأكيدها أو إلغائها. لازم الموقع يشتغل على HTTPS (ما عدا localhost أثناء التطوير). على iPhone أو iPad، أضف الموقع للشاشة الرئيسية من Safari قبل تفعيل الإشعارات.
 
 لتفعيل الإشعارات على الخادم، أنشئ زوج مفاتيح VAPID من مجلد `apps/api` بالأمر `npx web-push generate-vapid-keys`، ثم أضف `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`VAPID_SUBJECT` إلى إعدادات بيئة الـ API. استخدم عنوانًا يبدأ بـ `mailto:` أو HTTPS في `VAPID_SUBJECT`، ولا تحفظ المفتاح الخاص في Git أو داخل ملفات المشروع.

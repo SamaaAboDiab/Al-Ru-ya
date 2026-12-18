@@ -6,6 +6,7 @@ import { JitsiRoom } from './JitsiRoom';
 export function VideoCallSession({
   locale,
   visit,
+  childId,
   roomName,
   displayName,
   backHref,
@@ -13,6 +14,7 @@ export function VideoCallSession({
 }: {
   locale: Locale;
   visit: VisitDTO;
+  childId: string;
   roomName: string;
   displayName: string;
   backHref: string;
@@ -31,7 +33,14 @@ export function VideoCallSession({
         </div>
       </div>
       <p className="video-call-notice">{callType === 'audio' ? t.visits.audioCallNotice : t.visits.videoCallNotice}</p>
-      <JitsiRoom locale={locale} roomName={roomName} displayName={displayName} callType={callType} />
+      <JitsiRoom
+        locale={locale}
+        roomName={roomName}
+        displayName={displayName}
+        callType={callType}
+        childId={childId}
+        visitId={visit.id}
+      />
     </main>
   );
 }

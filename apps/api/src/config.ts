@@ -6,6 +6,9 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(7),
+  ADMIN_USER_IDS: z.string().default('').transform((value) =>
+    value.split(',').map((id) => id.trim().toLowerCase()).filter(Boolean),
+  ).pipe(z.array(z.string().regex(/^[a-f\d]{24}$/, 'ADMIN_USER_IDS must contain MongoDB user IDs'))),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Email over SMTP (Gmail, Brevo, Resend, SendGrid...). Without SMTP_HOST, emails are only logged.

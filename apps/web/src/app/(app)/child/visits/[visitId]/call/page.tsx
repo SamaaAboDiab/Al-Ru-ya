@@ -27,6 +27,7 @@ export default async function ChildVideoCallPage({
     <VideoCallSession
       locale={locale}
       visit={visit}
+      childId={user.childId}
       roomName={callRoom.roomName}
       displayName={user.name}
       backHref={`/child/visits/${visit.id}`}

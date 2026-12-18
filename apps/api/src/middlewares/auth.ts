@@ -8,6 +8,7 @@ export const AUTH_COOKIE = 'ruya_token';
 export interface AuthUser {
   id: string;
   role: Role;
+  adminUserId?: string;
 }
 
 declare global {
@@ -19,7 +20,7 @@ declare global {
 }
 
 export function signToken(user: AuthUser, secret: string, expiresInDays: number) {
-  return jwt.sign({ role: user.role }, secret, {
+  return jwt.sign({ role: user.role, ...(user.adminUserId ? { adminUserId: user.adminUserId } : {}) }, secret, {
     subject: user.id,
     expiresIn: `${expiresInDays}d`,
   });
@@ -33,7 +34,11 @@ export function requireAuth(secret: string): RequestHandler {
       const payload = jwt.verify(token, secret, { algorithms: ['HS256'] }) as jwt.JwtPayload;
       // A session token names its user and has no audience; this keeps a signup draft from passing as one.
       if (!payload.sub || payload.aud) return next(AppError.unauthenticated());
-      req.user = { id: payload.sub, role: payload.role as Role };
+      req.user = {
+        id: payload.sub,
+        role: payload.role as Role,
+        ...(typeof payload.adminUserId === 'string' ? { adminUserId: payload.adminUserId } : {}),
+      };
       next();
     } catch {
       next(AppError.unauthenticated());
@@ -46,6 +51,16 @@ export function requireRole(...roles: readonly Role[]): RequestHandler {
   return (req, _res, next) => {
     if (!req.user) return next(AppError.unauthenticated());
     if (!roles.includes(req.user.role)) return next(AppError.forbidden());
+    next();
+  };
+}
+
+export function requireAdmin(allowedUserIds: readonly string[]): RequestHandler {
+  return (req, _res, next) => {
+    const userId = req.user?.adminUserId;
+    if (!userId || userId !== req.user?.id || !allowedUserIds.includes(userId)) {
+      return next(AppError.forbidden());
+    }
     next();
   };
 }

@@ -143,7 +143,7 @@ export async function getCallRoom(user: AuthUser, childId: string, visitId: stri
   if (visit.mode !== 'video' || visit.cancelledAt) throw AppError.notFound('Video call');
   if (user.role !== ROLES.CHILD && String(visit.parent._id) !== user.id) throw AppError.forbidden();
 
-  const filter = { _id: visit._id, child: childId, mode: 'video' };
+  const filter = { _id: visit._id, child: childId, mode: 'video' as const };
   const existing = await VisitModel.findOne(filter).select('+callRoom').lean();
   if (existing?.callRoom) return { roomName: existing.callRoom };
 
@@ -151,7 +151,7 @@ export async function getCallRoom(user: AuthUser, childId: string, visitId: stri
   const created = await VisitModel.findOneAndUpdate(
     { ...filter, $or: [{ callRoom: { $exists: false } }, { callRoom: null }] },
     { $set: { callRoom: roomName } },
-    { new: true },
+    { returnDocument: 'after' },
   )
     .select('+callRoom')
     .lean();
