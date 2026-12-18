@@ -44,7 +44,7 @@
     --primary-hover: var(--navy-700);
     --accent: var(--blue-500);
     --focus: var(--blue-400);
-    color-scheme: light dark;
+    color-scheme: light;
 
     --logo-eye: var(--navy-800);
     --logo-iris: #ffffff;
@@ -4141,18 +4141,6 @@
     background: var(--blue-50);
   }
 
-  .theme-switcher .theme-icon-sun {
-    display: none;
-  }
-
-  :root[data-theme='dark'] .theme-switcher .theme-icon-sun {
-    display: block;
-  }
-
-  :root[data-theme='dark'] .theme-switcher .theme-icon-moon {
-    display: none;
-  }
-
   .welcome-tools {
     align-self: flex-end;
     display: flex;
@@ -6818,134 +6806,92 @@
   accent-color: var(--primary, currentColor);
 }
 
-/* Dark theme: the header switch sets data-theme on <html> (an inline script in the layout picks the
-   saved choice, or the device setting, before first paint). Only tokens change; components read tokens. */
+/* Colour themes: the switch sets data-theme on <html> (an inline script in the layout applies the saved
+   choice before first paint). No attribute = the default navy. Only tokens change; components read tokens. */
 @layer theme {
-  :root[data-theme='light'] {
-    color-scheme: light;
+  :root[data-theme='sky'] {
+    --navy-900: #06374f;
+    --navy-800: #0a4a6b;
+    --navy-700: #0c5f8a;
+    --navy-600: #1274a8;
+    --blue-500: #0a7fb0;
+    --blue-400: #38b6e8;
+    --blue-100: #dff3fb;
+    --blue-50: #eef9fd;
+    --bg: #f1f8fb;
+    --border: #dce9f0;
+    --border-strong: #bcd6e3;
+    --gray-50: #f5fafc;
+    --gray-100: #eaf3f7;
+    --gray-200: #dce9f0;
+    --primary: #0a78a8;
+    --primary-hover: #08608a;
   }
 
-  :root[data-theme='dark'] {
-    color-scheme: dark;
+  :root[data-theme='rose'] {
+    --navy-900: #5a0f2e;
+    --navy-800: #7a1642;
+    --navy-700: #9b1d56;
+    --navy-600: #b8266a;
+    --blue-500: #d6336c;
+    --blue-400: #f06595;
+    --blue-100: #fde3ec;
+    --blue-50: #fff0f5;
+    --bg: #fbf3f6;
+    --border: #f0e1e7;
+    --border-strong: #e4c6d2;
+    --gray-50: #fcf6f8;
+    --gray-100: #f8ecf0;
+    --gray-200: #f0e1e7;
+    --primary: #c2255c;
+    --primary-hover: #a61e4d;
+  }
+}
+
+/* Colour picker: three dots; the one matching <html data-theme> gets a ring. */
+@layer theme {
+  .theme-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 6px;
   }
 
-  @media screen {
-    :root[data-theme='dark'] {
-      --bg: #0d1522;
-      --surface: #141f30;
-      --surface-muted: #182539;
-      --text: #e6ecf5;
-      --text-muted: #a3b3c8;
-      --border: #263449;
-      --border-strong: #3a4d68;
+  .theme-dot {
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
 
-      --gray-50: #182539;
-      --gray-100: #1b2a40;
-      --gray-200: #263449;
-      --gray-300: #3a4d68;
-      --gray-400: #8294ab;
-      --gray-500: #a3b3c8;
-      --gray-700: #c5d1e0;
-      --gray-900: #e6ecf5;
-      --blue-50: #12233d;
-      --blue-100: #17304f;
+  .theme-dot:hover {
+    transform: scale(1.12);
+  }
 
-      --primary: #2f66c4;
-      --primary-hover: #2557ad;
-      --accent: #6aa5f5;
-      --focus: #7db3f8;
+  .theme-dot:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
 
-      --success: #4cc38a;
-      --success-bg: #11301f;
-      --warning: #e0a64f;
-      --warning-bg: #33260f;
-      --danger: #f08577;
-      --danger-bg: #3a1a1c;
+  .theme-dot[data-theme-option='navy'] {
+    background: #0f2747;
+  }
 
-      --logo-eye: #e6ecf5;
-      --logo-iris: #141f30;
-      --logo-figure: #e6ecf5;
+  .theme-dot[data-theme-option='sky'] {
+    background: #38b6e8;
+  }
 
-      --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-      --shadow-md: 0 10px 28px -16px rgb(0 0 0 / 0.6);
-      --shadow-lg: 0 32px 80px -12px rgb(0 0 0 / 0.7);
-    }
+  .theme-dot[data-theme-option='rose'] {
+    background: #f06595;
+  }
 
-    :root[data-theme='dark'] body {
-      background: linear-gradient(180deg, var(--surface-muted) 0, var(--bg) 420px);
-    }
-
-    :root[data-theme='dark'] img {
-      filter: brightness(0.92);
-    }
-
-    /* Buttons and controls whose light-mode text is navy: unreadable on dark surfaces. */
-    :root[data-theme='dark'] :is(
-      .btn-soft,
-      .card-link,
-      .day-page .back-btn,
-      .day-nav > .icon-btn,
-      .day-note-button,
-      .menu-icon,
-      .child-nav-item[aria-current='page'],
-      .select-option,
-      .chip-info
-    ) {
-      color: var(--text);
-    }
-
-    :root[data-theme='dark'] .btn-soft {
-      background: var(--blue-100);
-    }
-
-    :root[data-theme='dark'] .btn-soft:hover:not(:disabled) {
-      background: var(--border-strong);
-    }
-
-    :root[data-theme='dark'] :is(.day-page .back-btn, .day-nav > .icon-btn):hover:not([data-disabled]) {
-      color: var(--text);
-    }
-
-    :root[data-theme='dark'] .btn-secondary:hover:not(:disabled) {
-      border-color: var(--border-strong);
-    }
-
-    :root[data-theme='dark'] .btn:disabled {
-      opacity: 0.5;
-    }
-
-    /* The welcome screen is navy in dark mode and light in light mode. */
-    :root[data-theme='dark'] .welcome {
-      color: #ffffff;
-      background:
-        radial-gradient(120% 70% at 50% 0%, var(--navy-700) 0%, transparent 70%),
-        linear-gradient(180deg, var(--navy-800) 0%, var(--navy-900) 100%);
-    }
-
-    :root[data-theme='dark'] .welcome-sub {
-      color: rgb(255 255 255 / 0.85);
-    }
-
-    :root[data-theme='dark'] .welcome-tagline {
-      color: rgb(255 255 255 / 0.75);
-    }
-
-    :root[data-theme='dark'] .btn-on-dark {
-      background: #ffffff;
-      color: var(--navy-800);
-    }
-
-    :root[data-theme='dark'] .btn-on-dark:hover {
-      background: #e6effc;
-    }
-
-    :root[data-theme='dark'] .btn-outline-dark {
-      color: #ffffff;
-      border-color: rgb(255 255 255 / 0.5);
-    }
-
-    :root[data-theme='dark'] .btn-outline-dark:hover {
-      background: rgb(255 255 255 / 0.1);
-    }
+  :root[data-theme='navy'] .theme-dot[data-theme-option='navy'],
+  :root[data-theme='sky'] .theme-dot[data-theme-option='sky'],
+  :root[data-theme='rose'] .theme-dot[data-theme-option='rose'] {
+    box-shadow: 0 0 0 2px var(--primary);
   }
 }

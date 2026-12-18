@@ -2,6 +2,8 @@ import { DEFAULT_LOCALE, FAMILY_TIMEZONE, LOCALES, type ChildGender, type ErrorC
 
 export const LOCALE_COOKIE = 'ruya_lang';
 export const THEME_STORAGE_KEY = 'ruya_theme';
+export const THEMES = ['navy', 'sky', 'rose'] as const;
+export type ThemeName = (typeof THEMES)[number];
 
 export function isLocale(value: string | undefined): value is Locale {
   return LOCALES.includes(value as Locale);

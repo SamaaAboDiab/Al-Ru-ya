@@ -20,8 +20,8 @@ const readex = Readex_Pro({
   display: 'swap',
 });
 
-/** Picks the saved theme, else the device setting, before the first paint so there is no flash. */
-const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('${THEME_STORAGE_KEY}')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t})()`;
+/** Applies the saved colour theme before the first paint so there is no flash; anything unknown falls back to the default. */
+const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('${THEME_STORAGE_KEY}')}catch(e){}if(t!=='sky'&&t!=='rose'){t='navy'}document.documentElement.dataset.theme=t})()`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();

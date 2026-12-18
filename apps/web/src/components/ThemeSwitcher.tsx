@@ -1,38 +1,35 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
 import type { Locale } from '@ruya/shared';
-import { THEME_STORAGE_KEY, dictionaries } from '@/lib/i18n';
+import { THEMES, THEME_STORAGE_KEY, dictionaries, type ThemeName } from '@/lib/i18n';
 
-/** Icon button that flips between the light and dark theme and remembers the choice on this device. */
-export function ThemeSwitcher({ locale, variant }: { locale: Locale; variant?: 'on-dark' }) {
-  const label = dictionaries[locale].switchThemeLabel;
+/** Three colour dots (default, sky blue, rose pink); the choice is remembered on this device. */
+export function ThemeSwitcher({ locale }: { locale: Locale; variant?: 'on-dark' }) {
+  const t = dictionaries[locale];
 
-  function toggleTheme() {
-    const root = document.documentElement;
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
+  function pick(theme: ThemeName) {
+    document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
-      // Private mode: the theme still changes for this visit.
+      // Private mode: the colour still changes for this visit.
     }
   }
 
-  // Both icons are always rendered; CSS shows the one that matches <html data-theme>,
-  // so server and client markup agree whatever theme the visitor has.
+  // The selected dot is styled from <html data-theme> in CSS, so server and client markup agree.
   return (
-    <button
-      type="button"
-      className={`icon-btn language-switcher theme-switcher${variant === 'on-dark' ? ' language-switcher-dark' : ''}`}
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-    >
-      <span className="language-switcher-icon" aria-hidden>
-        <Moon size={18} strokeWidth={1.7} className="theme-icon-moon" />
-        <Sun size={18} strokeWidth={1.7} className="theme-icon-sun" />
-      </span>
-    </button>
+    <div className="theme-picker" role="group" aria-label={t.switchThemeLabel}>
+      {THEMES.map((theme) => (
+        <button
+          key={theme}
+          type="button"
+          className="theme-dot"
+          data-theme-option={theme}
+          onClick={() => pick(theme)}
+          aria-label={t.themeNames[theme]}
+          title={t.themeNames[theme]}
+        />
+      ))}
+    </div>
   );
 }
