@@ -29,7 +29,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t.appName,
     description: t.tagline,
     manifest: '/manifest.webmanifest',
-    icons: { apple: '/apple-touch-icon.png' },
+    icons: {
+      icon: [
+        { url: '/icon.svg', type: 'image/svg+xml' },
+        { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      ],
+      shortcut: '/icon.svg',
+      apple: '/apple-touch-icon.png',
+    },
     appleWebApp: { capable: true, title: t.appName, statusBarStyle: 'default' },
   };
 }
