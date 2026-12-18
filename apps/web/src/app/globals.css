@@ -3361,10 +3361,6 @@
     gap: var(--space-2);
   }
 
-  .visit-print-report {
-    display: none;
-  }
-
   .section-note {
     max-width: 60ch;
     color: var(--text-muted);
@@ -6783,109 +6779,6 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-    }
-  }
-
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-
-  @media print {
-    body > :not(.visit-print-report) {
-      display: none !important;
-    }
-
-    .visit-print-report {
-      display: block !important;
-      position: static !important;
-      width: 100%;
-      color: #17212f;
-      background: var(--surface);
-      font: 10pt/1.5 Arial, sans-serif;
-    }
-
-    .visit-report-header {
-      margin-block-end: 20px;
-      padding-block-end: 12px;
-      border-block-end: 2px solid #17354b;
-    }
-
-    .visit-report-header h1 {
-      margin: 0 0 8px;
-      color: #17354b;
-      font-size: 19pt;
-    }
-
-    .visit-report-header p {
-      margin: 3px 0;
-    }
-
-    .visit-report-entry {
-      margin-block-end: 18px;
-      padding: 12px;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      break-inside: avoid;
-    }
-
-    .visit-report-entry-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding-block-end: 8px;
-      border-block-end: 1px solid var(--border);
-    }
-
-    .visit-report-entry-head h2 {
-      margin: 0;
-      color: #17354b;
-      font-size: 13pt;
-    }
-
-    .visit-report-details {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 16px;
-      margin: 10px 0;
-    }
-
-    .visit-report-details div {
-      min-width: 0;
-    }
-
-    .visit-report-details dt {
-      color: #64748b;
-      font-size: 8pt;
-    }
-
-    .visit-report-details dd {
-      margin: 2px 0 0;
-      overflow-wrap: anywhere;
-      font-weight: 600;
-    }
-
-    .visit-report-log {
-      margin-block-start: 10px;
-      padding-block-start: 8px;
-      border-block-start: 1px solid var(--border);
-    }
-
-    .visit-report-log h3 {
-      margin: 0 0 5px;
-      font-size: 10pt;
-    }
-
-    .visit-report-log ol,
-    .visit-report-log p {
-      margin: 0;
-      padding-inline-start: 20px;
-    }
-
-    .visit-report-log li {
-      margin-block: 3px;
-      break-inside: avoid;
     }
   }
 }
