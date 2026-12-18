@@ -54,8 +54,11 @@ export function identityFromNationalId(value: string) {
 }
 
 /** Friendly 409 before the unique index has to say it. */
-export async function assertNationalIdFree(nationalId: string) {
-  if ((await UserModel.exists({ nationalId })) || (await ChildModel.exists({ nationalId }))) {
+export async function assertNationalIdFree(nationalId: string, exceptUserId?: string) {
+  const taken = exceptUserId
+    ? await UserModel.exists({ nationalId, _id: { $ne: exceptUserId } })
+    : await UserModel.exists({ nationalId });
+  if (taken || (await ChildModel.exists({ nationalId }))) {
     throw new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'This national ID is already registered', {
       nationalId: 'NATIONAL_ID_TAKEN',
     });
@@ -119,10 +122,21 @@ export async function getUser(userId: string): Promise<UserDTO> {
 }
 
 export async function setNationalId(userId: string, nationalId: string, secret: string): Promise<UserDTO> {
+  // Same rules and same stored fields as at sign-up: the identity read from the ID, plus the lookup hash.
+  const identity = identityFromNationalId(nationalId);
+  await assertNationalIdFree(identity.nationalId, userId);
+  const current = await UserModel.findById(userId).select('role').lean();
+  if (!current) throw AppError.unauthenticated();
+  const expectedGender = current.role === 'mother' ? 'female' : current.role === 'father' ? 'male' : null;
+  if (expectedGender && identity.gender !== expectedGender) {
+    throw new AppError(400, ERROR_CODES.VALIDATION_FAILED, 'National ID does not match the account role', {
+      nationalId: 'NATIONAL_ID_ROLE_MISMATCH',
+    });
+  }
   try {
     const user = await UserModel.findByIdAndUpdate(
       userId,
-      { $set: { nationalIdHash: hashNationalId(nationalId, secret) } },
+      { $set: { ...identity, nationalIdHash: hashNationalId(identity.nationalId, secret) } },
       { returnDocument: 'after', runValidators: true },
     )
       .select('+nationalIdHash')
@@ -138,5 +152,9 @@ export async function setNationalId(userId: string, nationalId: string, secret: 
 }
 
 export async function removeNationalId(userId: string): Promise<void> {
-  await UserModel.updateOne({ _id: userId }, { $unset: { nationalIdHash: 1 } });
+  // Everything read from the ID goes with it, so the account never keeps half an identity.
+  await UserModel.updateOne(
+    { _id: userId },
+    { $unset: { nationalIdHash: 1, nationalId: 1, birthDate: 1, gender: 1, governorateCode: 1 } },
+  );
 }

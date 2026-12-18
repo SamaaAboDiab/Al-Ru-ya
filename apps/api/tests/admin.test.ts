@@ -155,6 +155,13 @@ describe('admin dashboard', () => {
     const profile = await family.mother.get('/api/auth/me');
     expect(profile.body.data.hasNationalId).toBe(true);
     expect(profile.body.data.nationalId).toBeUndefined();
+    // Saved later from settings, it stores the same identity fields as at sign-up.
+    expect(profile.body.data).toMatchObject({ gender: 'female', birthDate: '1991-02-03' });
+    expect(profile.body.data.nationalIdMasked).toMatch(/^2910•+\d$/);
+    // A father cannot save an ID that reads as female.
+    const wrongRole = await family.father.put('/api/auth/me/national-id').send({ nationalId: nationalIdFor('1991-02-03', 'female', '02') });
+    expect(wrongRole.status).toBe(400);
+    expect(wrongRole.body.error.fields.nationalId).toBe('NATIONAL_ID_ROLE_MISMATCH');
 
     const admin = await createAdminAgent();
     const search = await admin.post('/api/admin/families/search-by-national-id').send({ nationalId });
@@ -173,6 +180,10 @@ describe('admin dashboard', () => {
     expect((await family.mother.put('/api/auth/me/national-id').send({ nationalId: '123' })).status).toBe(400);
 
     expect((await family.mother.delete('/api/auth/me/national-id')).status).toBe(204);
+    const cleared = await family.mother.get('/api/auth/me');
+    expect(cleared.body.data.hasNationalId).toBeUndefined();
+    expect(cleared.body.data.gender).toBeUndefined();
+    expect(cleared.body.data.nationalIdMasked).toBeUndefined();
     const noMatch = await admin.post('/api/admin/families/search-by-national-id').send({ nationalId });
     expect(noMatch.body.data.familyIds).toEqual([]);
   });
