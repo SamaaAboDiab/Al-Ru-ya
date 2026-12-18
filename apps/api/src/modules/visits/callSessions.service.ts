@@ -1,5 +1,5 @@
 import { isValidObjectId } from 'mongoose';
-import { ERROR_CODES, ROLES, type CallType } from '@ruya/shared';
+import { ERROR_CODES, ROLES, type CallType, type Role } from '@ruya/shared';
 import { CallSessionModel } from '../../models/CallSession';
 import { UserModel } from '../../models/User';
 import { VisitModel } from '../../models/Visit';
@@ -67,4 +67,34 @@ export async function endCallSession(
     throw new AppError(409, ERROR_CODES.INTERNAL, 'Could not finish the call session');
   }
   return { endedAt: existing.endedAt.toISOString() };
+}
+
+export interface CallReportRow {
+  visitId: string;
+  participantName: string;
+  participantRole: Role;
+  type: CallType;
+  startedAt: string;
+  endedAt?: string;
+  /** "server" rows come from the video provider's webhook; "client" rows were reported by the browser. */
+  source: 'client' | 'server';
+}
+
+/** Every call join for a child, oldest first. Same access rule as the visit list. */
+export async function listCallSessionsForChild(user: AuthUser, childId: string): Promise<CallReportRow[]> {
+  const child = await findAccessibleChild(user, childId);
+  const rows = await CallSessionModel.find({ child: child._id })
+    .select('visit participantName participantRole type startedAt endedAt source')
+    .sort({ startedAt: 1 })
+    .limit(2000)
+    .lean();
+  return rows.map((r) => ({
+    visitId: String(r.visit),
+    participantName: r.participantName,
+    participantRole: r.participantRole,
+    type: r.type,
+    startedAt: r.startedAt.toISOString(),
+    endedAt: r.endedAt?.toISOString(),
+    source: r.source === 'server' ? 'server' : 'client',
+  }));
 }

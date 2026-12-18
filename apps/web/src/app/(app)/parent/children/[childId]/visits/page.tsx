@@ -47,7 +47,7 @@ export default async function ChildVisitsPage({ params, searchParams }: Props) {
             <p className="section-note">{t.visits.childSubtitle}</p>
             <div className="visit-page-actions">
               {visits.length > 0 && (
-                <VisitReportButton locale={locale} childName={child.name} childGender={child.gender} visits={visits} />
+                <VisitReportButton locale={locale} childId={childId} />
               )}
               <CantVisitDialog locale={locale} childId={childId} />
             </div>

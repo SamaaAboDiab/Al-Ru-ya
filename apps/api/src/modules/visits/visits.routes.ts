@@ -8,6 +8,8 @@ import * as controller from './visits.controller';
 import type { ChildParams, VisitParams } from './visits.controller';
 import { endCallSession, startCallSession } from './callSessions.service';
 import { ok } from '../../utils/respond';
+import { buildVisitReport } from './report.service';
+import { resolveReportLocale } from './report.labels';
 
 /**
  * Mounted under /api/children/:childId/visits. There is no DELETE: the log is permanent (US-13).
@@ -52,6 +54,18 @@ export function visitRoutes(config: Config, logger: Logger) {
       void controller.getCallRoom(req, res, config).catch(next);
     },
   );
+  // Before /:visitId so "report.pdf" is not read as a visit id.
+  router.get('/report.pdf', (req: Parameters<RequestHandler<ChildParams>>[0], res, next) => {
+    const locale = resolveReportLocale(req.query.locale);
+    void buildVisitReport(req.user!, req.params.childId, locale)
+      .then((pdf) => {
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="visits-report.pdf"');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(pdf);
+      })
+      .catch(next);
+  });
   router.get('/:visitId', controller.getOne);
   router.put('/:visitId', childOnly, validateBody(visitSchema), controller.update);
   router.post('/:visitId/handoffs', parentsOnly, validateBody(visitHandoffSchema), controller.recordHandoff);

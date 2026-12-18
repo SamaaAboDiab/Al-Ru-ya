@@ -37,12 +37,7 @@ export default async function MyVisitsPage() {
           {list.length > 0 && (
             <div className="visit-page-actions">
               <LogVisitDialog locale={locale} childId={user.childId} parents={parents} />
-              <VisitReportButton
-                locale={locale}
-                childName={child?.name ?? user.name}
-                childGender={child?.gender}
-                visits={list}
-              />
+              <VisitReportButton locale={locale} childId={user.childId} />
             </div>
           )}
         </div>

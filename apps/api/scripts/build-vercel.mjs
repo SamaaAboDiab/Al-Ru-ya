@@ -1,6 +1,6 @@
 // Bundles the API into one Vercel Function using the Build Output API (.vercel/output).
 import { build } from 'esbuild';
-import { rm, writeFile } from 'node:fs/promises';
+import { cp, rm, writeFile } from 'node:fs/promises';
 
 const out = '.vercel/output';
 const fn = `${out}/functions/api.func`;
@@ -27,6 +27,9 @@ await build({
   },
   logLevel: 'warning',
 });
+
+// The PDF report needs its Arabic fonts next to the bundle.
+await cp('assets/fonts', `${fn}/assets/fonts`, { recursive: true });
 
 await writeFile(
   `${fn}/.vc-config.json`,
