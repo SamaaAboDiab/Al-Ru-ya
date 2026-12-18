@@ -7,7 +7,7 @@ import { dictionaries } from '@/lib/i18n';
 export function Forbidden({ locale, homeHref }: { locale: Locale; homeHref: string }) {
   const t = dictionaries[locale].forbidden;
   return (
-    <main className="page">
+    <main id="main" className="page">
       <div className="empty-state" role="alert">
         <span className="status-icon status-icon-danger">
           <ShieldAlert size={28} aria-hidden />

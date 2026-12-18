@@ -1,4 +1,4 @@
-﻿import type { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import type { Config } from '../../config';
 import type { Logger } from '../../utils/logger';
 import { ok } from '../../utils/respond';
@@ -38,6 +38,10 @@ export async function confirm(req: Request<VisitParams>, res: Response, config: 
 
 export async function recordHandoff(req: Request<VisitParams>, res: Response) {
   ok(res, await visitsService.recordVisitHandoff(req.user!, req.params.childId, req.params.visitId, req.body));
+}
+
+export async function acknowledgeHandoff(req: Request<VisitParams>, res: Response) {
+  ok(res, await visitsService.acknowledgeVisitHandoff(req.user!, req.params.childId, req.params.visitId, req.body.action));
 }
 
 export async function cancel(req: Request<VisitParams>, res: Response, config: Config, logger: Logger) {

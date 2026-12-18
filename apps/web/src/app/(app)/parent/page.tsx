@@ -79,7 +79,7 @@ export default async function ParentPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <main className="page">
+      <main id="main" className="page">
         <HomeHero
           locale={locale}
           title={t.parent.greeting(user.name)}

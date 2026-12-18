@@ -12,11 +12,13 @@ const TITLES: Record<Locale, Record<NotificationType, string>> = {
     visit_logged: 'زيارة جديدة',
     visit_confirmed: 'تأكيد الزيارة',
     visit_cancelled: 'إلغاء الزيارة',
+    visit_reminder: 'تذكير بزيارة',
   },
   en: {
     visit_logged: 'New visit',
     visit_confirmed: 'Visit confirmed',
     visit_cancelled: 'Visit cancelled',
+    visit_reminder: 'Visit reminder',
   },
 };
 
@@ -28,11 +30,13 @@ function messageFor(locale: Locale, notification: VisitPush) {
           visit_logged: 'تم تسجيل زيارة جديدة. افتح الرؤية للتفاصيل.',
           visit_confirmed: 'تم تأكيد زيارة. افتح الرؤية للتفاصيل.',
           visit_cancelled: 'تم إلغاء زيارة. افتح الرؤية للتفاصيل.',
+          visit_reminder: 'عندك زيارة قريبًا. افتح الرؤية للتفاصيل.',
         }
       : {
           visit_logged: 'A new visit was logged. Open Al-Ru’ya for details.',
           visit_confirmed: 'A visit was confirmed. Open Al-Ru’ya for details.',
           visit_cancelled: 'A visit was cancelled. Open Al-Ru’ya for details.',
+          visit_reminder: 'You have a visit coming up. Open Al-Ru’ya for details.',
         };
   return messages[type];
 }

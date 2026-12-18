@@ -28,6 +28,7 @@ export default async function MyVisitPage({ params }: { params: Promise<{ visitI
         locale={locale}
         visit={visit}
         childGender={child?.gender}
+        forChild
         back={{ href: '/child/visits', label: t.visits.myTitle }}
         videoCallHref={visit.mode === 'video' ? `/child/visits/${visit.id}/call` : undefined}
         actions={

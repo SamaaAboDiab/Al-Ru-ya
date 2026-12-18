@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express';
-import { PARENT_ROLES, ROLES, callSessionSchema, cancelVisitSchema, cantVisitSchema, visitHandoffSchema, visitSchema } from '@ruya/shared';
+import { PARENT_ROLES, ROLES, callSessionSchema, cancelVisitSchema, cantVisitSchema, visitHandoffAckSchema, visitHandoffSchema, visitSchema } from '@ruya/shared';
 import type { Config } from '../../config';
 import type { Logger } from '../../utils/logger';
 import { requireAuth, requireRole } from '../../middlewares/auth';
@@ -55,6 +55,12 @@ export function visitRoutes(config: Config, logger: Logger) {
   router.get('/:visitId', controller.getOne);
   router.put('/:visitId', childOnly, validateBody(visitSchema), controller.update);
   router.post('/:visitId/handoffs', parentsOnly, validateBody(visitHandoffSchema), controller.recordHandoff);
+  router.post(
+    '/:visitId/handoffs/ack',
+    requireRole(...PARENT_ROLES, ROLES.CHILD),
+    validateBody(visitHandoffAckSchema),
+    controller.acknowledgeHandoff,
+  );
   router.post('/:visitId/confirm', parentsOnly, confirm);
   router.post('/:visitId/cancel', parentsOnly, validateBody(cancelVisitSchema), cancel);
   router.post(

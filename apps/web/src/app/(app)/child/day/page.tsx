@@ -28,7 +28,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Search
 
   return (
     <>
-      <main className="page day-page">
+      <main id="main" className="page day-page">
         <div className="page-head">
           <BackButton href="/child" label={t.nav.home} />
           <div>

@@ -5,6 +5,7 @@ import type { Config } from '../../config';
 import { OutboxModel } from '../../models/Outbox';
 import { AppError } from '../../utils/AppError';
 import { drainOutbox, outboxRuntime } from '../../utils/outbox';
+import { sendVisitReminders } from '../visits/reminders.service';
 
 function authorized(req: Request, secret: string | undefined) {
   if (!secret) return false;
@@ -24,6 +25,16 @@ export function internalRoutes(config: Config) {
     const { handlers, logger } = outboxRuntime;
     if (!handlers || !logger) return res.json({ success: true, data: { sent: 0, retried: 0, dead: 0 } });
     drainOutbox(handlers, logger, { limit: 100 })
+      .then((result) => res.json({ success: true, data: result }))
+      .catch(next);
+  });
+
+  // Day-before reminders. Safe to call as often as the scheduler likes (every visit is reminded once).
+  router.get('/reminders/run', (req, res, next) => {
+    if (!authorized(req, config.CRON_SECRET)) return next(AppError.unauthenticated());
+    const logger = outboxRuntime.logger;
+    if (!logger) return res.json({ success: true, data: { checked: 0, sent: 0 } });
+    sendVisitReminders({ config, logger })
       .then((result) => res.json({ success: true, data: result }))
       .catch(next);
   });

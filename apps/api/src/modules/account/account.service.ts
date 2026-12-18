@@ -1,4 +1,4 @@
-﻿import bcrypt from 'bcryptjs';
+import bcrypt from 'bcryptjs';
 import type { Types } from 'mongoose';
 import { ERROR_CODES, PARENT_ROLES, type DeleteAccountInput } from '@ruya/shared';
 import { CallSessionModel } from '../../models/CallSession';
@@ -91,6 +91,7 @@ export async function deleteAccount(
     // The log keeps what happened, not who the person was.
     VisitModel.updateMany({ 'history.by': id }, { $set: { 'history.$[h].byName': DELETED_NAME } }, { arrayFilters: [{ 'h.by': id }] }),
     VisitModel.updateMany({ 'handoffs.by': id }, { $set: { 'handoffs.$[h].byName': DELETED_NAME } }, { arrayFilters: [{ 'h.by': id }] }),
+    VisitModel.updateMany({ 'handoffAcks.by': id }, { $set: { 'handoffAcks.$[h].byName': DELETED_NAME } }, { arrayFilters: [{ 'h.by': id }] }),
     NotificationModel.updateMany({ actor: id }, { $set: { actorName: DELETED_NAME } }),
     CallSessionModel.updateMany({ user: id }, { $set: { participantName: DELETED_NAME } }),
   ]);

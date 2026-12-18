@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronRight, ClipboardCheck, House, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { DAILY_ITEMS, ROLES, todayIn } from '@ruya/shared';
+import { DAILY_ITEMS, FAMILY_TIMEZONE, ROLES, todayIn } from '@ruya/shared';
 import { Forbidden } from '@/components/Forbidden';
 import { HomeHero, nextUpcoming } from '@/components/HomeHero';
 import { dictionaries } from '@/lib/i18n';
@@ -10,6 +10,12 @@ import { getConversations, getCurrentUser, getDailyLog, getLocale, getVisits } f
 
 const TILE_ICONS = [CalendarDays, ClipboardCheck, House, MessageCircle];
 const TILE_HREFS = ['/child/schedule', '/child/day', '/child/visits', '/child/messages'];
+
+/** Morning, afternoon or evening in the family's time zone. */
+function dayPart() {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: FAMILY_TIMEZONE }).format(new Date()));
+  return hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+}
 
 export default async function ChildPage() {
   const user = await getCurrentUser();
@@ -39,10 +45,10 @@ export default async function ChildPage() {
 
   return (
     <>
-      <main className="page">
+      <main id="main" className="page">
         <HomeHero
           locale={locale}
-          title={t.child.greeting(user.name)}
+          title={t.child.greeting(user.name, dayPart())}
           subtitle={t.child.intro}
           next={next}
           withLabel={(v) => t.home.withParent(`${v.visit.parent.name} (${t.fields[v.visit.parent.role]})`)}

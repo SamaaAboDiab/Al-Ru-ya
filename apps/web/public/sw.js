@@ -37,7 +37,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: typeof payload.body === 'string' ? payload.body : '',
     icon: '/icon.svg',
-    badge: '/icon.svg',
+    badge: '/badge.png',
     data: { url: typeof payload.url === 'string' ? payload.url : '/notifications' },
   };
   event.waitUntil(self.registration.showNotification(title, options));

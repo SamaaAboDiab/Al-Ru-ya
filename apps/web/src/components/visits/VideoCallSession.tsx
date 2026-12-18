@@ -1,4 +1,4 @@
-﻿import type { CallRoomDTO, Locale, VisitDTO } from '@ruya/shared';
+import type { CallRoomDTO, Locale, VisitDTO } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
 import { dictionaries, formatDayLong, formatTime } from '@/lib/i18n';
 import { JitsiRoom } from './JitsiRoom';
@@ -22,7 +22,7 @@ export function VideoCallSession({
 }) {
   const t = dictionaries[locale];
   return (
-    <main className="page video-call-page">
+    <main id="main" className="page video-call-page">
       <div className="page-head">
         <BackButton href={backHref} label={t.visits.details} />
         <div>

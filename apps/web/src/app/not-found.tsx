@@ -5,7 +5,7 @@ import { getLocale } from '@/lib/server';
 export default async function NotFound() {
   const ar = (await getLocale()) !== 'en';
   return (
-    <main className="page">
+    <main id="main" className="page">
       <div className="empty-state">
         <span className="empty-icon" aria-hidden>
           <SearchX size={24} />

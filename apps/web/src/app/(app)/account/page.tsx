@@ -52,7 +52,7 @@ export default async function AccountPage() {
 
   return (
     <>
-      <main className="page page-narrow account">
+      <main id="main" className="page page-narrow account">
         <div className="page-head">
           <BackButton href={homeFor(user.role)} label={t.nav.home} />
           <div>

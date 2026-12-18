@@ -156,6 +156,33 @@ describe('US-10 the parent confirms the child is with them', () => {
   });
 });
 
+describe('handoff confirmation by the other side', () => {
+  it('lets the other parent or the child confirm once, never the recorder', async () => {
+    const f = await family('ack');
+    const id = await pendingVisitWithFather(f);
+    const ack = (agent: Agent, action = 'picked_up') => agent.post(url(f.childId, `/${id}/handoffs/ack`)).send({ action });
+
+    expect((await ack(f.father)).status).toBe(404); // nothing recorded yet
+    await f.mother.post(url(f.childId, `/${id}/handoffs`)).send({ action: 'picked_up' });
+
+    expect((await ack(f.mother)).status).toBe(403); // not your own record
+    const seen = (await f.father.get(url(f.childId, `/${id}`))).body.data.handoffs[0];
+    expect(seen.canAcknowledge).toBe(true);
+
+    const done = await ack(f.father);
+    expect(done.status).toBe(200);
+    expect(done.body.data.handoffs[0]).toMatchObject({ acknowledged: { byName: 'علي أحمد محمد حسن', byRole: 'father' }, canAcknowledge: false });
+    expect((await ack(f.kid)).status).toBe(409); // already confirmed
+  });
+
+  it('keeps the log append-only at the database level', async () => {
+    const f = await family('ao');
+    const id = await pendingVisitWithFather(f);
+    await expect(VisitModel.updateOne({ _id: id }, { $set: { history: [] } })).rejects.toThrow(/append-only/);
+    await expect(VisitModel.updateOne({ _id: id }, { $pull: { handoffs: { action: 'picked_up' } } })).rejects.toThrow(/append-only/);
+  });
+});
+
 describe('visit handoffs', () => {
   it('records only one pickup when both parents submit at the same time', async () => {
     const f = await family();
@@ -184,7 +211,11 @@ describe('visit handoffs', () => {
       handoffs: [{ action: 'picked_up', byName: 'منى أحمد محمد علي', byRole: 'mother', note: 'Met at the school gate' }],
     });
     expect(Date.parse(pickup.body.data.handoffs[0].at)).not.toBeNaN();
-    expect((await f.father.get(url(f.childId, `/${id}`))).body.data.handoffs).toEqual(pickup.body.data.handoffs);
+    // Same record for both parents; only the per-viewer confirm flag differs.
+    const seenByFather = (await f.father.get(url(f.childId, `/${id}`))).body.data.handoffs;
+    expect(seenByFather.map(({ canAcknowledge: _a, ...rest }: Record<string, unknown>) => rest)).toEqual(
+      pickup.body.data.handoffs.map(({ canAcknowledge: _a, ...rest }: Record<string, unknown>) => rest),
+    );
 
     const editAfterPickup = await f.kid
       .put(url(f.childId, `/${id}`))

@@ -295,6 +295,10 @@ export const visitHandoffSchema = z.object({
 });
 export type VisitHandoffInput = z.infer<typeof visitHandoffSchema>;
 
+/** The other parent, or the child, confirms a recorded handoff. */
+export const visitHandoffAckSchema = z.object({ action: z.enum(VISIT_HANDOFF_ACTIONS) });
+export type VisitHandoffAckInput = z.infer<typeof visitHandoffAckSchema>;
+
 const pushEndpoint = z
   .string()
   .url()

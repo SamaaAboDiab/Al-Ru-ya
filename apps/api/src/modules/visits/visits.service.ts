@@ -1,4 +1,4 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { isValidObjectId, type Types } from 'mongoose';
 import {
   ERROR_CODES,
@@ -75,13 +75,18 @@ function toDTO(v: VisitDoc, user: AuthUser, now: Date): VisitDTO {
       byName: h.byName,
       byRole: h.byRole as Role,
     })),
-    handoffs: handoffs.map((handoff) => ({
-      action: handoff.action as VisitHandoffAction,
-      at: handoff.at.toISOString(),
-      byName: handoff.byName,
-      byRole: handoff.byRole as Role,
-      ...(handoff.note ? { note: handoff.note } : {}),
-    })),
+    handoffs: handoffs.map((handoff) => {
+      const ack = (v.handoffAcks ?? []).find((a) => a.action === handoff.action);
+      return {
+        action: handoff.action as VisitHandoffAction,
+        at: handoff.at.toISOString(),
+        byName: handoff.byName,
+        byRole: handoff.byRole as Role,
+        ...(handoff.note ? { note: handoff.note } : {}),
+        ...(ack ? { acknowledged: { at: ack.at.toISOString(), byName: ack.byName, byRole: ack.byRole as Role } } : {}),
+        canAcknowledge: !ack && String(handoff.by) !== user.id,
+      };
+    }),
     // US-09: the child edits their own entry on the day they logged it, while it is still open.
     canEdit:
       user.role === ROLES.CHILD &&
@@ -364,6 +369,38 @@ export async function recordVisitHandoff(
     const current = await loadVisit(child._id, visitId);
     if (current.cancelledAt) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is cancelled');
     throw handoffProblem(current, input.action) ?? new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+  }
+  return getVisit(user, childId, visitId, now);
+}
+
+/**
+ * The other side (the other parent, or the child) confirms a recorded handoff, so neither parent's word
+ * stands alone. The recorder cannot confirm their own entry, and each handoff is confirmed once.
+ */
+export async function acknowledgeVisitHandoff(
+  user: AuthUser,
+  childId: string,
+  visitId: string,
+  action: VisitHandoffAction,
+  now = new Date(),
+) {
+  const child = await findAccessibleChild(user, childId);
+  const visit = await loadVisit(child._id, visitId);
+  const handoff = (visit.handoffs ?? []).find((h) => h.action === action);
+  if (!handoff) throw AppError.notFound('Handoff');
+  if (String(handoff.by) === user.id) {
+    throw new AppError(403, ERROR_CODES.FORBIDDEN, 'You cannot confirm your own record');
+  }
+  if ((visit.handoffAcks ?? []).some((a) => a.action === action)) {
+    throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already confirmed');
+  }
+  const actor = await loadActor(user);
+  const updated = await VisitModel.updateOne(
+    { _id: visit._id, child: child._id, 'handoffAcks.action': { $ne: action } },
+    { $push: { handoffAcks: { action, at: now, by: user.id, byName: actor.name, byRole: actor.role } } },
+  );
+  if (updated.modifiedCount === 0) {
+    throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already confirmed');
   }
   return getVisit(user, childId, visitId, now);
 }

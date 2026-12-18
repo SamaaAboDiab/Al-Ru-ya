@@ -1,4 +1,4 @@
-﻿/* Cascade layers: later layers win regardless of source order or selector weight. */
+/* Cascade layers: later layers win regardless of source order or selector weight. */
 @layer base, primitives, layout, features, responsive, theme;
 
 @layer base {
@@ -169,6 +169,24 @@
   /* Direction-bearing icons (arrows, send, sign-out) point the other way in RTL. */
   [dir='rtl'] .rtl-flip {
     transform: scaleX(-1);
+  }
+
+  /* Keyboard users can jump past the header; it only shows while focused. */
+  .skip-link {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-start: -80px;
+    z-index: 100;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    inset-block-start: var(--space-3);
   }
 
   .visually-hidden {

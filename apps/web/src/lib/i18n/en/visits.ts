@@ -77,6 +77,9 @@ export const visits: Dictionary['visits'] = {
     dropoffDescription: 'The drop-off time is recorded when you confirm.',
     empty: 'No pick-up or drop-off has been recorded yet.',
     notePlaceholder: 'Short note (optional)',
+    acknowledge: 'I confirm this happened',
+    acknowledgedBy: (name) => `Confirmed by ${name}`,
+    awaitingAck: 'Waiting for the other side to confirm',
   },
   statuses: {
     upcoming: 'Upcoming',
@@ -97,5 +100,6 @@ export const visits: Dictionary['visits'] = {
     confirmed: 'Confirmed',
     cancelled: 'Cancelled',
   },
+  childCancelledNote: 'This visit was cancelled. You can ask Mom or Dad if you want to know more.',
   by: (name) => `by ${name}`,
 };

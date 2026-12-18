@@ -35,7 +35,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} dir={dir(locale)} className={`${plex.variable} ${readex.variable}`}>
-      <body>{children}</body>
+      <body>
+        <a className="skip-link" href="#main">
+          {locale === 'en' ? 'Skip to main content' : 'تخطّي إلى المحتوى'}
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

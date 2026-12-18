@@ -17,7 +17,7 @@ export function ErrorPanel({ retry, digest }: { retry?: () => void; digest?: str
   const t = copy[locale];
 
   return (
-    <main className="page">
+    <main id="main" className="page">
       <div className="empty-state" role="alert">
         <span className="empty-icon" aria-hidden>
           <AlertTriangle size={24} />

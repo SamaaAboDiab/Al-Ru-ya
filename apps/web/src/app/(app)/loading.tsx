@@ -4,7 +4,7 @@
  */
 export default function Loading() {
   return (
-    <main className="page" aria-busy="true" aria-live="polite">
+    <main id="main" className="page" aria-busy="true" aria-live="polite">
       <div className="skeleton-head">
         <span className="skeleton skeleton-circle" />
         <div className="skeleton-lines">

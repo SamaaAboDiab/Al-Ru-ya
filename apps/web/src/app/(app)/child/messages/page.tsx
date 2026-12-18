@@ -24,7 +24,7 @@ export default async function MyMessagesPage() {
 
   return (
     <>
-      <main className="page page-messages-inbox">
+      <main id="main" className="page page-messages-inbox">
         <div className="page-head">
           <BackButton href="/child" label={t.nav.home} />
           <div>

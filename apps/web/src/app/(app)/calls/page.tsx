@@ -46,7 +46,7 @@ export default async function VideoCallsPage() {
   const emptyHref = user.role === ROLES.CHILD ? '/child/visits' : '/parent';
 
   return (
-    <main className="page video-calls-page">
+    <main id="main" className="page video-calls-page">
       <div className="page-head">
         <div>
           <h1 className="page-title">{t.visits.videoCallsTitle}</h1>

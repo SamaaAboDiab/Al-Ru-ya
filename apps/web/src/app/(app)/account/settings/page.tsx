@@ -1,4 +1,4 @@
-﻿import { redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { ROLES } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
 import { LanguageChoice } from '@/components/account/LanguageChoice';
@@ -20,7 +20,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <main className="page page-narrow">
+      <main id="main" className="page page-narrow">
         <div className="page-head">
           <BackButton href="/account" label={a.title} />
           <div>

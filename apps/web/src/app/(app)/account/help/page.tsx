@@ -13,7 +13,7 @@ export default async function HelpPage() {
 
   return (
     <>
-      <main className="page page-narrow">
+      <main id="main" className="page page-narrow">
         <div className="page-head">
           <BackButton href="/account" label={a.title} />
           <div>

@@ -17,7 +17,7 @@ export default async function NotificationsPage() {
 
   return (
     <>
-      <main className="page page-narrow">
+      <main id="main" className="page page-narrow">
         <div className="page-head">
           <BackButton href={homeFor(user.role)} label={t.schedule.back} />
           <div>

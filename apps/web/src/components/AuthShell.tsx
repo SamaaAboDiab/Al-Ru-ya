@@ -42,7 +42,7 @@ export function AuthShell({ locale, children }: { locale: Locale; children: Reac
         </ul>
       </aside>
 
-      <main className="auth-main">
+      <main id="main" className="auth-main">
         <div className="auth-toolbar">
           <LanguageSwitcher locale={locale} />
         </div>

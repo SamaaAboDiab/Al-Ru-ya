@@ -27,7 +27,7 @@ export default async function MyVisitsPage() {
 
   return (
     <>
-      <main className="page">
+      <main id="main" className="page">
         <div className="page-head">
           <BackButton href="/child" label={t.nav.home} />
           <div>

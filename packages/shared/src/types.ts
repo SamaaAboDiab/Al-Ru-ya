@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   CancelReason,
   CallType,
   ChildGender,
@@ -227,6 +227,10 @@ export interface VisitHandoffDTO {
   byName: string;
   byRole: Role;
   note?: string;
+  /** The other side confirming this handoff happened as recorded. */
+  acknowledged?: { at: string; byName: string; byRole: Role };
+  /** True when the asking user is not the recorder and nobody has acknowledged it yet. */
+  canAcknowledge?: boolean;
 }
 
 /** US-09..13. `can*` flags are computed for the user who asked. */

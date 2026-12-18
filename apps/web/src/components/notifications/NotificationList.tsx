@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, CalendarPlus, CalendarX, CheckCheck } from 'lucide-react';
+import { BellRing, CalendarCheck, CalendarPlus, CalendarX, CheckCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { NOTIFICATION_TYPES, type Locale, type NotificationDTO, type NotificationType } from '@ruya/shared';
@@ -11,6 +11,7 @@ const ICONS: Record<NotificationType, typeof CalendarPlus> = {
   [NOTIFICATION_TYPES.VISIT_LOGGED]: CalendarPlus,
   [NOTIFICATION_TYPES.VISIT_CONFIRMED]: CalendarCheck,
   [NOTIFICATION_TYPES.VISIT_CANCELLED]: CalendarX,
+  [NOTIFICATION_TYPES.VISIT_REMINDER]: BellRing,
 };
 
 type Props = { locale: Locale; items: NotificationDTO[]; isChild: boolean };

@@ -117,6 +117,8 @@ export const NOTIFICATION_TYPES = {
   VISIT_LOGGED: 'visit_logged',
   VISIT_CONFIRMED: 'visit_confirmed',
   VISIT_CANCELLED: 'visit_cancelled',
+  /** Sent once, within a day before a visit starts. */
+  VISIT_REMINDER: 'visit_reminder',
 } as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];
 

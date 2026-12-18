@@ -13,7 +13,7 @@ export default async function Welcome() {
   const locale = await getLocale();
   const t = await getDictionary();
   return (
-    <main className="welcome">
+    <main id="main" className="welcome">
       <div className="welcome-lang">
         <LanguageSwitcher locale={locale} variant="on-dark" />
       </div>

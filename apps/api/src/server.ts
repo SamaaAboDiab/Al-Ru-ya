@@ -2,6 +2,7 @@
 import { loadConfig } from './config';
 import { createLogger } from './utils/logger';
 import { createMailer } from './utils/mailer';
+import { sendVisitReminders } from './modules/visits/reminders.service';
 import { createSms } from './utils/sms';
 import { createApp } from './app';
 import { sendVisitPush } from './modules/notifications/webPush.service';
@@ -27,6 +28,10 @@ configureOutbox(
 );
 // Unsent messages left by a crash or an outage are retried every minute while the server runs.
 setInterval(() => outboxRuntime.kick(), 60_000).unref();
+// Reminders for visits starting within a day; each visit is only ever reminded once.
+setInterval(() => {
+  void sendVisitReminders({ config, logger }).catch((err: unknown) => logger.error({ err }, 'Visit reminders failed'));
+}, 10 * 60_000).unref();
 
 const server = createApp(config, logger, createOutboxMailer(), createOutboxSms(sms)).listen(config.PORT, () => {
   logger.info(`API listening on http://localhost:${config.PORT}`);

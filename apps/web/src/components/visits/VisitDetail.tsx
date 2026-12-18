@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { BackButton } from '@/components/BackButton';
 import { dictionaries, formatDateParts, formatDateTime, formatDayLong } from '@/lib/i18n';
 import { reasonText, timeRange } from './VisitList';
+import { AcknowledgeHandoffButton } from './AcknowledgeHandoffButton';
 import { VisitStatusChip } from './VisitStatusChip';
 
 const ACTION_ICONS: Record<VisitAction, typeof CircleCheck> = {
@@ -27,6 +28,7 @@ export function VisitDetail({
   back,
   actions,
   videoCallHref,
+  forChild = false,
 }: {
   locale: Locale;
   visit: VisitDTO;
@@ -35,6 +37,8 @@ export function VisitDetail({
   back: { href: string; label: string };
   actions?: ReactNode;
   videoCallHref?: string;
+  /** Children see a gentler view: no change log, no parents' notes, and a soft cancellation message. */
+  forChild?: boolean;
 }) {
   const t = dictionaries[locale];
   const reason = reasonText(visit, locale);
@@ -86,7 +90,8 @@ export function VisitDetail({
             </div>
           </div>
 
-          {reason && (
+          {forChild && visit.status === 'cancelled' && <p className="visit-card-reason visit-hero-reason">{t.visits.childCancelledNote}</p>}
+          {!forChild && reason && (
             <p className="visit-card-reason visit-hero-reason">
               <strong>{t.visits.reason}:</strong> <bdi>{reason}</bdi>
             </p>
@@ -112,10 +117,19 @@ export function VisitDetail({
                         {handoff.byRole === 'child' ? t.parent.childLabel(childGender) : t.fields[handoff.byRole]})
                       </span>
                       <div className="timeline-time">{formatDateTime(handoff.at, locale)}</div>
-                      {handoff.note && (
+                      {!forChild && handoff.note && (
                         <p className="muted">
                           {t.visits.noteLabel}: <bdi>{handoff.note}</bdi>
                         </p>
+                      )}
+                      {handoff.acknowledged ? (
+                        <p className="muted">
+                          <CircleCheck size={14} aria-hidden /> {t.visits.handoffs.acknowledgedBy(handoff.acknowledged.byName)}
+                        </p>
+                      ) : handoff.canAcknowledge ? (
+                        <AcknowledgeHandoffButton locale={locale} childId={visit.childId} visitId={visit.id} action={handoff.action} />
+                      ) : (
+                        <p className="muted">{t.visits.handoffs.awaitingAck}</p>
                       )}
                     </div>
                   </li>
@@ -127,6 +141,7 @@ export function VisitDetail({
           )}
         </section>
 
+        {!forChild && (
         <section className="card">
           <h2 className="section-title">{t.visits.history}</h2>
           <ol className="timeline">
@@ -149,6 +164,7 @@ export function VisitDetail({
             })}
           </ol>
         </section>
+        )}
       </div>
     </>
   );

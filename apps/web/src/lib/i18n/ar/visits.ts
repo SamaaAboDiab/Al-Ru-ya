@@ -75,6 +75,9 @@ export const visits = {
     dropoffDescription: 'سيُسجّل وقت التسليم تلقائيًا عند التأكيد.',
     empty: 'لم يُسجّل استلام أو تسليم بعد.',
     notePlaceholder: 'ملاحظة قصيرة (اختياري)',
+    acknowledge: 'أؤكد أن هذا حدث',
+    acknowledgedBy: (name: string) => `تأكّد من `,
+    awaitingAck: 'بانتظار تأكيد الطرف الآخر',
   },
   statuses: {
     upcoming: 'قادمة',
@@ -95,5 +98,6 @@ export const visits = {
     confirmed: 'تأكّدت',
     cancelled: 'أُلغيت',
   },
+  childCancelledNote: 'الزيارة دي اتلغت. ممكن تسأل ماما أو بابا لو عايز تعرف أكتر.',
   by: (name: string) => `من ${name}`,
 };
