@@ -2886,6 +2886,8 @@
   }
 
   .auth-lang-mobile {
+    display: flex;
+    gap: var(--space-2);
     margin-inline-start: auto;
   }
 
@@ -3090,6 +3092,7 @@
     .auth-toolbar {
       display: flex;
       justify-content: flex-end;
+      gap: var(--space-2);
     }
 
     .auth-brand-copy {
@@ -4043,22 +4046,18 @@
   }
 
   /* ========== Welcome ========== */
+  /* Light by default; the dark (navy) look lives in the theme layer. */
   .welcome {
-    --logo-eye: #ffffff;
-    --logo-iris: var(--navy-800);
-    --logo-figure: #ffffff;
-    --logo-accent: var(--blue-400);
-
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: var(--space-5) var(--space-5) var(--space-7);
-    color: #ffffff;
+    color: var(--text);
     text-align: center;
     background:
-      radial-gradient(120% 70% at 50% 0%, var(--navy-700) 0%, transparent 70%),
-      linear-gradient(180deg, var(--navy-800) 0%, var(--navy-900) 100%);
+      radial-gradient(120% 70% at 50% 0%, var(--blue-100) 0%, transparent 70%),
+      linear-gradient(180deg, var(--blue-50) 0%, var(--bg) 100%);
   }
 
   .welcome-lang {
@@ -4087,14 +4086,14 @@
 
   .welcome-sub {
     font-size: 1.35rem;
-    color: rgb(255 255 255 / 0.85);
+    color: var(--gray-700);
   }
 
   .welcome-tagline {
     margin-block-start: var(--space-5);
     font-size: 1.05rem;
     line-height: 1.8;
-    color: rgb(255 255 255 / 0.75);
+    color: var(--text-muted);
   }
 
   .welcome-actions {
@@ -4121,12 +4120,12 @@
     inline-size: 100%;
     min-height: 52px;
     border-radius: var(--radius-full);
-    background: var(--surface);
-    color: var(--navy-800);
+    background: var(--primary);
+    color: #ffffff;
   }
 
   .btn-on-dark:hover {
-    background: var(--blue-100);
+    background: var(--primary-hover);
   }
 
   .btn-outline-dark {
@@ -4134,12 +4133,30 @@
     min-height: 52px;
     border-radius: var(--radius-full);
     background: transparent;
-    color: #ffffff;
-    border-color: rgb(255 255 255 / 0.5);
+    color: var(--text);
+    border-color: var(--border-strong);
   }
 
   .btn-outline-dark:hover {
-    background: rgb(255 255 255 / 0.1);
+    background: var(--blue-50);
+  }
+
+  .theme-switcher .theme-icon-sun {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .theme-switcher .theme-icon-sun {
+    display: block;
+  }
+
+  :root[data-theme='dark'] .theme-switcher .theme-icon-moon {
+    display: none;
+  }
+
+  .welcome-tools {
+    align-self: flex-end;
+    display: flex;
+    gap: var(--space-2);
   }
 
 
@@ -6801,10 +6818,19 @@
   accent-color: var(--primary, currentColor);
 }
 
-/* Dark theme: follows the device setting. Only tokens change; components read tokens. */
+/* Dark theme: the header switch sets data-theme on <html> (an inline script in the layout picks the
+   saved choice, or the device setting, before first paint). Only tokens change; components read tokens. */
 @layer theme {
-  @media screen and (prefers-color-scheme: dark) {
-    :root {
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  @media screen {
+    :root[data-theme='dark'] {
       --bg: #0d1522;
       --surface: #141f30;
       --surface-muted: #182539;
@@ -6845,12 +6871,81 @@
       --shadow-lg: 0 32px 80px -12px rgb(0 0 0 / 0.7);
     }
 
-    body {
+    :root[data-theme='dark'] body {
       background: linear-gradient(180deg, var(--surface-muted) 0, var(--bg) 420px);
     }
 
-    img {
+    :root[data-theme='dark'] img {
       filter: brightness(0.92);
+    }
+
+    /* Buttons and controls whose light-mode text is navy: unreadable on dark surfaces. */
+    :root[data-theme='dark'] :is(
+      .btn-soft,
+      .card-link,
+      .day-page .back-btn,
+      .day-nav > .icon-btn,
+      .day-note-button,
+      .menu-icon,
+      .child-nav-item[aria-current='page'],
+      .select-option,
+      .chip-info
+    ) {
+      color: var(--text);
+    }
+
+    :root[data-theme='dark'] .btn-soft {
+      background: var(--blue-100);
+    }
+
+    :root[data-theme='dark'] .btn-soft:hover:not(:disabled) {
+      background: var(--border-strong);
+    }
+
+    :root[data-theme='dark'] :is(.day-page .back-btn, .day-nav > .icon-btn):hover:not([data-disabled]) {
+      color: var(--text);
+    }
+
+    :root[data-theme='dark'] .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+    }
+
+    :root[data-theme='dark'] .btn:disabled {
+      opacity: 0.5;
+    }
+
+    /* The welcome screen is navy in dark mode and light in light mode. */
+    :root[data-theme='dark'] .welcome {
+      color: #ffffff;
+      background:
+        radial-gradient(120% 70% at 50% 0%, var(--navy-700) 0%, transparent 70%),
+        linear-gradient(180deg, var(--navy-800) 0%, var(--navy-900) 100%);
+    }
+
+    :root[data-theme='dark'] .welcome-sub {
+      color: rgb(255 255 255 / 0.85);
+    }
+
+    :root[data-theme='dark'] .welcome-tagline {
+      color: rgb(255 255 255 / 0.75);
+    }
+
+    :root[data-theme='dark'] .btn-on-dark {
+      background: #ffffff;
+      color: var(--navy-800);
+    }
+
+    :root[data-theme='dark'] .btn-on-dark:hover {
+      background: #e6effc;
+    }
+
+    :root[data-theme='dark'] .btn-outline-dark {
+      color: #ffffff;
+      border-color: rgb(255 255 255 / 0.5);
+    }
+
+    :root[data-theme='dark'] .btn-outline-dark:hover {
+      background: rgb(255 255 255 / 0.1);
     }
   }
 }

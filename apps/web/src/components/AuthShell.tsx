@@ -4,6 +4,7 @@ import type { Locale } from '@ruya/shared';
 import { dictionaries } from '@/lib/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LogoMark } from './Logo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 const POINT_ICONS = [CalendarDays, HeartHandshake, ShieldCheck];
 
@@ -21,6 +22,7 @@ export function AuthShell({ locale, children }: { locale: Locale; children: Reac
           </span>
         </div>
         <div className="auth-lang-mobile">
+          <ThemeSwitcher locale={locale} variant="on-dark" />
           <LanguageSwitcher locale={locale} variant="on-dark" />
         </div>
         <div className="auth-brand-copy">
@@ -44,6 +46,7 @@ export function AuthShell({ locale, children }: { locale: Locale; children: Reac
 
       <main id="main" className="auth-main">
         <div className="auth-toolbar">
+          <ThemeSwitcher locale={locale} />
           <LanguageSwitcher locale={locale} />
         </div>
         <div className="auth-form">{children}</div>

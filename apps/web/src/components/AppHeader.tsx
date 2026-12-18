@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { ChildNav } from './ChildNav';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LogoMark } from './Logo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function BrandLink({ locale }: { locale: Locale }) {
   const t = dictionaries[locale];
@@ -40,6 +41,7 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
         <div className="app-header-inner">
           <BrandLink locale={locale} />
           {isChild && <ChildNav locale={locale} variant="inline" />}
+          <ThemeSwitcher locale={locale} />
           <LanguageSwitcher locale={locale} />
           <Link
             href="/calls"

@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, FAMILY_TIMEZONE, LOCALES, type ChildGender, type ErrorCode, type Locale } from '@ruya/shared';
 
 export const LOCALE_COOKIE = 'ruya_lang';
+export const THEME_STORAGE_KEY = 'ruya_theme';
 
 export function isLocale(value: string | undefined): value is Locale {
   return LOCALES.includes(value as Locale);

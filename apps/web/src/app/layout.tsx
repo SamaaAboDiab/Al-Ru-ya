@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Sans_Arabic, Readex_Pro } from 'next/font/google';
-import { dir } from '@/lib/i18n';
+import { THEME_STORAGE_KEY, dir } from '@/lib/i18n';
 import { getDictionary, getLocale } from '@/lib/server';
 import './globals.css';
 
@@ -20,6 +20,9 @@ const readex = Readex_Pro({
   display: 'swap',
 });
 
+/** Picks the saved theme, else the device setting, before the first paint so there is no flash. */
+const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem('${THEME_STORAGE_KEY}')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t})()`;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
   return {
@@ -34,7 +37,16 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} dir={dir(locale)} className={`${plex.variable} ${readex.variable}`}>
+    <html
+      lang={locale}
+      dir={dir(locale)}
+      className={`${plex.variable} ${readex.variable}`}
+      // The theme script below sets data-theme before first paint, so the server markup differs by design.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a className="skip-link" href="#main">
           {locale === 'en' ? 'Skip to main content' : 'تخطّي إلى المحتوى'}

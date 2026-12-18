@@ -34,6 +34,7 @@ export const ar = {
   tagline: 'تنظيم زيارات الأطفال وجدولهم، بهدوء ووضوح.',
   switchLanguage: 'English',
   switchLanguageLabel: 'Switch to English',
+  switchThemeLabel: 'تبديل المظهر (فاتح / داكن)',
   close: 'إغلاق',
   welcome,
   authBrand,

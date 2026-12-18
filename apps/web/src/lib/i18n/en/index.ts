@@ -35,6 +35,7 @@ export const en: Dictionary = {
   tagline: "Organize children's visits and schedules, calmly and clearly.",
   switchLanguage: 'العربية',
   switchLanguageLabel: 'التبديل للعربية',
+  switchThemeLabel: 'Switch theme (light / dark)',
   close: 'Close',
   welcome,
   authBrand,

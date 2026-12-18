@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { homeFor } from '@/lib/routes';
 import { getCurrentUser, getDictionary, getLocale } from '@/lib/server';
 import { WelcomeActions } from './WelcomeActions';
@@ -14,8 +15,9 @@ export default async function Welcome() {
   const t = await getDictionary();
   return (
     <main id="main" className="welcome">
-      <div className="welcome-lang">
-        <LanguageSwitcher locale={locale} variant="on-dark" />
+      <div className="welcome-tools">
+        <ThemeSwitcher locale={locale} />
+        <LanguageSwitcher locale={locale} />
       </div>
 
       <div className="welcome-hero">
