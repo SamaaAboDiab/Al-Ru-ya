@@ -56,7 +56,7 @@ export async function updateScheduleItem(user: AuthUser, childId: string, itemId
       $set: { ...rest, updatedBy: user.id, ...(location ? { location } : {}) },
       ...(location ? {} : { $unset: { location: 1 } }),
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ).lean();
   if (!item) throw AppError.notFound('Schedule item');
   return toDTO(item);

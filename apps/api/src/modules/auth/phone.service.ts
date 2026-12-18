@@ -114,7 +114,7 @@ export async function linkPhone(userId: string, phone: string, code: string, sec
   if (owner && String(owner._id) !== userId) {
     throw new AppError(409, ERROR_CODES.PHONE_TAKEN, 'This number belongs to another account');
   }
-  const user = await UserModel.findByIdAndUpdate(userId, { phone }, { new: true }).lean();
+  const user = await UserModel.findByIdAndUpdate(userId, { phone }, { returnDocument: 'after' }).lean();
   if (!user) throw AppError.unauthenticated();
   return toUserDTO(user);
 }
@@ -128,7 +128,7 @@ export async function verifyRegistrationPhone(phone: string, code: string, secre
 }
 
 export async function unlinkPhone(userId: string): Promise<UserDTO> {
-  const user = await UserModel.findByIdAndUpdate(userId, { $unset: { phone: 1 } }, { new: true }).lean();
+  const user = await UserModel.findByIdAndUpdate(userId, { $unset: { phone: 1 } }, { returnDocument: 'after' }).lean();
   if (!user) throw AppError.unauthenticated();
   return toUserDTO(user);
 }

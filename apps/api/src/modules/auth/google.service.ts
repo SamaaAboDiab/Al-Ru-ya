@@ -101,7 +101,7 @@ export async function signInWithGoogle(
   const byEmail = await UserModel.findOneAndUpdate(
     { email: identity.email, googleId: { $exists: false } },
     { $set: { googleId: identity.sub } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (byEmail) return { user: toUserDTO(byEmail) };
 

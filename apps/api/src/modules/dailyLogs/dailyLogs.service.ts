@@ -210,7 +210,7 @@ export async function saveDailyLog(
         ...(notes ? { notes: notes.filter((entry) => entry.note.trim()).map((entry) => ({ ...entry, note: entry.note.trim() })) } : {}),
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   ).lean();
   return toDTO(user, date, log, now, child);
 }
