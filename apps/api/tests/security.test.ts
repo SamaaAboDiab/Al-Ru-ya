@@ -22,6 +22,18 @@ describe('rate limits behind a proxy', () => {
     expect((await guess('mona@example.com')).status).toBe(429);
     expect((await guess('other@example.com')).status).toBe(401);
   });
+
+  it('limits password guesses per national ID too, whatever numerals are typed', async () => {
+    const guess = (nationalId: string) =>
+      request(ctx.app).post('/api/auth/login').set('X-Forwarded-For', '198.51.100.20').send({ nationalId, password: 'wrong-password' });
+    const target = '29901011234567';
+    const arabic = target.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    for (let i = 0; i < 5; i++) expect((await guess(target)).status).toBe(401);
+    for (let i = 0; i < 5; i++) expect((await guess(arabic)).status).toBe(401);
+    expect((await guess(target)).status).toBe(429);
+    // A different ID from the same address still gets its own allowance.
+    expect((await guess('29901011234568')).status).toBe(401);
+  });
 });
 
 describe('sessions', () => {

@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
+import { toLatinDigits } from '@ruya/shared';
 import type { Config } from './config';
 import type { Logger } from './utils/logger';
 import { createLogMailer, type Mailer } from './utils/mailer';
@@ -23,6 +24,14 @@ import { adminRoutes } from './modules/admin/admin.routes';
 import { internalRoutes } from './modules/internal/internal.routes';
 import { accountRoutes } from './modules/account/account.routes';
 import { callWebhookRoutes } from './modules/visits/callWebhook';
+
+/** Who a sign-in attempt is aimed at: the email, or the national ID (digits only, any numeral script). */
+function credentialIdentifier(body: unknown): string {
+  const { email, nationalId } = (body ?? {}) as { email?: unknown; nationalId?: unknown };
+  if (typeof email === 'string' && email.trim()) return `email:${email.trim().toLowerCase()}`;
+  if (typeof nationalId === 'string') return `nid:${toLatinDigits(nationalId).replace(/\D/g, '')}`;
+  return '';
+}
 
 export function createApp(
   config: Config,
@@ -58,8 +67,7 @@ export function createApp(
     limit: relaxed ? 1000 : 10,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) =>
-      `${ipKeyGenerator(req.ip ?? '')}|${typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''}`,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}|${credentialIdentifier(req.body)}`,
     handler: (_req, _res, next) => next({ status: 429 }),
   });
   const mailDeps = { mailer, logger, webOrigin: config.WEB_ORIGIN };
