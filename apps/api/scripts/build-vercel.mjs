@@ -17,10 +17,11 @@ await build({
   // Express, Mongoose and their dependencies are CommonJS and expect these globals.
   banner: {
     js: [
-      "import { createRequire } from 'node:module';",
+      // Aliased: a bundled dependency may import `createRequire` itself, and a plain import here would clash.
+      "import { createRequire as __createRequire } from 'node:module';",
       "import { fileURLToPath as __fileURLToPath } from 'node:url';",
       "import { dirname as __pathDirname } from 'node:path';",
-      'const require = createRequire(import.meta.url);',
+      'const require = __createRequire(import.meta.url);',
       'const __filename = __fileURLToPath(import.meta.url);',
       'const __dirname = __pathDirname(__filename);',
     ].join('\n'),
