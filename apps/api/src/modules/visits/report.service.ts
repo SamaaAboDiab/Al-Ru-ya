@@ -2,7 +2,6 @@ import type { VisitDTO } from '@ruya/shared';
 import type { AuthUser } from '../../middlewares/auth';
 import { findAccessibleChild } from '../children/children.service';
 import { listCallSessionsForChild, type CallReportRow } from './callSessions.service';
-import { renderReportPdf } from './report.pdf';
 import type { ReportLocale } from './report.labels';
 import { listVisits } from './visits.service';
 
@@ -23,5 +22,7 @@ export async function buildVisitReport(user: AuthUser, childId: string, locale: 
   ]);
   // Oldest first reads like a log.
   visits.sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+  // Loaded on demand: the PDF library does heavy work at import time and must not be able to stop the whole API from starting.
+  const { renderReportPdf } = await import('./report.pdf');
   return renderReportPdf({ childName: child.name, locale, generatedAt: now, visits, calls });
 }
