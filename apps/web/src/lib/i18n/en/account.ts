@@ -21,7 +21,7 @@ export const account: Dictionary['account'] = {
   email: 'Email',
   role: 'Account type',
   nationalIdTitle: 'National ID',
-  nationalIdHint: 'Optional. A keyed fingerprint is stored for admin dashboard matching only; the full number is never shown.',
+  nationalIdHint: 'We read your birth date, gender and governorate from it, and keep it with a keyed fingerprint used for sign-in and the admin dashboard search. The full number is never shown in the app.',
   nationalIdSaved: 'National ID saved securely.',
   nationalIdMissing: 'No national ID has been added to this account.',
   nationalIdAdd: 'Add national ID',
