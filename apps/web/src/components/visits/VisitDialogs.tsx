@@ -19,7 +19,7 @@ export function LogVisitDialog({ locale, childId, parents }: Common) {
       trigger={(open) => (
         <button type="button" className="btn btn-primary" onClick={open}>
           <Plus size={18} aria-hidden />
-          {t.visits.log}
+          {t.visits.addVisit}
         </button>
       )}
     >

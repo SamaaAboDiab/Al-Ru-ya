@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
-import { todayIn, type Locale, type ParentSummary, type VisitDTO } from '@ruya/shared';
+import { LOCATION_MAX_LENGTH, todayIn, type Locale, type ParentSummary, type VisitDTO } from '@ruya/shared';
 import { PickerField } from '@/components/PickerField';
 import { SelectField } from '@/components/SelectField';
+import { Field } from '@/components/Field';
 import { FormAlert } from '@/components/FormAlert';
 import { ChoiceField } from '@/components/ChoiceField';
 import { SubmitButton } from '@/components/SubmitButton';
@@ -36,6 +37,7 @@ export function VisitForm({ locale, childId, parents, visit, onDone }: Props) {
       date: form.get('date'),
       startTime: form.get('startTime'),
       endTime: form.get('endTime') || '',
+      location: form.get('location') || '',
     };
     const base = `/api/children/${childId}/visits`;
     const result = visit ? await submit(`${base}/${visit.id}`, body, 'PUT') : await submit(base, body);
@@ -84,8 +86,16 @@ export function VisitForm({ locale, childId, parents, visit, onDone }: Props) {
         <PickerField locale={locale} label={v.from} name="startTime" type="time" required defaultValue={visit?.startTime} error={fieldErrors.startTime} />
         <PickerField locale={locale} label={v.to} name="endTime" type="time" defaultValue={visit?.endTime} error={fieldErrors.endTime} />
       </div>
+      <Field
+        label={v.locationLabel}
+        name="location"
+        placeholder={v.locationPlaceholder}
+        maxLength={LOCATION_MAX_LENGTH}
+        defaultValue={visit?.location ?? ''}
+        error={fieldErrors.location}
+      />
       <SubmitButton className="btn btn-primary btn-block" loading={pending}>
-        {visit ? v.save : v.log}
+        {visit ? v.save : v.addVisit}
       </SubmitButton>
     </form>
   );

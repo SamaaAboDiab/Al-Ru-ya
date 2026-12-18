@@ -1,8 +1,11 @@
 import { isValidObjectId, type Types } from 'mongoose';
 import type { CancelReason, NotificationDTO, NotificationListDTO, NotificationType, Role } from '@ruya/shared';
+import type { Config } from '../../config';
+import type { Logger } from '../../utils/logger';
 import { NotificationModel, type Notification } from '../../models/Notification';
 import type { AuthUser } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
+import { sendVisitPush } from './webPush.service';
 
 const PAGE_SIZE = 30;
 
@@ -23,6 +26,7 @@ export async function notifyVisit(
   child: ChildForNotify,
   visit: VisitForNotify,
   actor: { id: string; name: string; role: Role },
+  delivery?: { config: Config; logger: Logger },
 ) {
   const recipients = new Set([...child.parents.map(String), ...(child.account ? [String(child.account)] : [])]);
   recipients.delete(actor.id);
@@ -44,6 +48,14 @@ export async function notifyVisit(
       ...(reason ? { reason } : {}),
     })),
   );
+  if (delivery) {
+    void sendVisitPush(
+      [...recipients],
+      { type },
+      delivery.config,
+      delivery.logger,
+    ).catch((error: unknown) => delivery.logger.error({ err: error }, 'Unable to send web push notifications'));
+  }
 }
 
 function toDTO(n: Notification & { _id: unknown; createdAt: Date }): NotificationDTO {

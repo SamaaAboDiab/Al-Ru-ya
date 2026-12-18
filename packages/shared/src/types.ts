@@ -10,6 +10,7 @@ import type {
   Role,
   ScheduleDay,
   VisitAction,
+  VisitHandoffAction,
   VisitMode,
   VisitStatus,
 } from './constants';
@@ -115,6 +116,14 @@ export interface VisitHistoryEntry {
   byRole: Role;
 }
 
+export interface VisitHandoffDTO {
+  action: VisitHandoffAction;
+  at: string;
+  byName: string;
+  byRole: Role;
+  note?: string;
+}
+
 /** US-09..13. `can*` flags are computed for the user who asked. */
 export interface VisitDTO {
   id: string;
@@ -124,12 +133,20 @@ export interface VisitDTO {
   date: string;
   startTime: string;
   endTime?: string;
+  location?: string;
   status: VisitStatus;
   cancelReason?: { code?: CancelReason; note?: string };
   history: VisitHistoryEntry[];
+  handoffs: VisitHandoffDTO[];
   canEdit: boolean;
   canConfirm: boolean;
   canCancel: boolean;
+  canRecordPickup: boolean;
+  canRecordDropoff: boolean;
+}
+
+export interface PushPublicKeyDTO {
+  publicKey: string | null;
 }
 
 /** US-14/15 */

@@ -5,6 +5,7 @@ import { BackButton } from '@/components/BackButton';
 import { Forbidden } from '@/components/Forbidden';
 import { LogVisitDialog } from '@/components/visits/VisitDialogs';
 import { VisitList } from '@/components/visits/VisitList';
+import { VisitReportButton } from '@/components/visits/VisitReportButton';
 import { dictionaries } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
 import { getChild, getCurrentUser, getLocale, getVisits } from '@/lib/server';
@@ -33,7 +34,17 @@ export default async function MyVisitsPage() {
             <h1 className="page-title">{t.visits.myTitle}</h1>
             <p className="page-subtitle">{t.visits.mySubtitle}</p>
           </div>
-          {list.length > 0 && <LogVisitDialog locale={locale} childId={user.childId} parents={parents} />}
+          {list.length > 0 && (
+            <div className="visit-page-actions">
+              <LogVisitDialog locale={locale} childId={user.childId} parents={parents} />
+              <VisitReportButton
+                locale={locale}
+                childName={child?.name ?? user.name}
+                childGender={child?.gender}
+                visits={list}
+              />
+            </div>
+          )}
         </div>
 
         {list.length === 0 ? (

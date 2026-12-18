@@ -6,11 +6,13 @@ import {
   DAILY_ITEMS,
   DAILY_LOG_ITEMS,
   LOCALES,
+  LOCATION_MAX_LENGTH,
   MAX_DAILY_ITEMS,
   MESSAGE_MAX_LENGTH,
   PARENT_ROLES,
   PASSWORD_MIN_LENGTH,
   SCHEDULE_DAYS,
+  VISIT_HANDOFF_ACTIONS,
 } from './constants';
 import { isIsoDate } from './dates';
 import { normalizeEgyptMobile, toLatinDigits } from './phone';
@@ -143,7 +145,7 @@ export const scheduleItemSchema = z
     location: z
       .string()
       .trim()
-      .max(80, 'LOCATION_TOO_LONG')
+      .max(LOCATION_MAX_LENGTH, 'LOCATION_TOO_LONG')
       .optional()
       .transform((v) => (v ? v : undefined)),
   })
@@ -205,9 +207,53 @@ export const visitSchema = z
     date: anyDate,
     startTime: time,
     endTime: time.optional().or(z.literal('').transform(() => undefined)),
+    location: z
+      .string()
+      .trim()
+      .max(LOCATION_MAX_LENGTH, 'LOCATION_TOO_LONG')
+      .optional()
+      .transform((v) => (v ? v : undefined)),
   })
   .refine((v) => !v.endTime || v.endTime > v.startTime, { message: 'END_BEFORE_START', path: ['endTime'] });
 export type VisitInput = z.infer<typeof visitSchema>;
+
+export const visitHandoffSchema = z.object({
+  action: z.enum(VISIT_HANDOFF_ACTIONS),
+  note: z
+    .string()
+    .trim()
+    .max(CANCEL_NOTE_MAX, 'NOTE_TOO_LONG')
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+});
+export type VisitHandoffInput = z.infer<typeof visitHandoffSchema>;
+
+const pushEndpoint = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((value) => {
+    const url = new URL(value);
+    const knownPushHost =
+      url.hostname === 'fcm.googleapis.com' ||
+      url.hostname === 'updates.push.services.mozilla.com' ||
+      url.hostname === 'push.services.mozilla.com' ||
+      url.hostname === 'web.push.apple.com' ||
+      url.hostname.endsWith('.notify.windows.com');
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && knownPushHost;
+  }, 'PUSH_ENDPOINT_INVALID');
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({
+    p256dh: z.string().min(1).max(256),
+    auth: z.string().min(1).max(128),
+  }),
+});
+export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
+
+export const deletePushSubscriptionSchema = z.object({ endpoint: pushEndpoint });
+export type DeletePushSubscriptionInput = z.infer<typeof deletePushSubscriptionSchema>;
 
 /** US-11: a reason is required: one from the list, or a short note (required for "other"). */
 const reasonFields = {

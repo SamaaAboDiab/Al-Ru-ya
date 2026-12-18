@@ -916,6 +916,46 @@
     padding: var(--space-5);
   }
 
+  .pwa-settings {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .pwa-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .pwa-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .pwa-heading > svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .pwa-heading .section-title {
+    margin: 0;
+  }
+
+  .pwa-description,
+  .pwa-status,
+  .pwa-install-hint {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .pwa-card .btn {
+    align-self: flex-start;
+    margin-block-start: var(--space-2);
+  }
+
   .child-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -1286,13 +1326,77 @@
     list-style: none;
   }
 
-  /* One visit: a calendar leaf on the start side, details beside it. Status tints the leaf. */
+  .visit-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .visit-group-title {
+    margin: 0 0 var(--space-3);
+  }
+
+  .visit-history {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+  }
+
+  .visit-history-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .visit-history-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .visit-history-trailing {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+  }
+
+  .visit-history-count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 24px;
+    block-size: 24px;
+    padding-inline: 6px;
+    border-radius: var(--radius-full);
+    background: var(--gray-100);
+    font-size: var(--text-xs);
+  }
+
+  .visit-history-chevron {
+    transition: transform 150ms var(--ease-out);
+  }
+
+  .visit-history[open] .visit-history-chevron {
+    transform: rotate(180deg);
+  }
+
+  .visit-history-items {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  /* One visit: date, status, and evenly spaced details. Status tints the date leaf. */
   .visit-card {
     --leaf-bg: var(--blue-50);
     --leaf-fg: var(--navy-700);
 
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-4);
     padding: var(--space-4);
     border: 1px solid var(--border);
@@ -1360,7 +1464,7 @@
   .visit-card-body {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-3);
     flex: 1;
     min-width: 0;
   }
@@ -1402,6 +1506,58 @@
     font-size: var(--text-lg);
     font-weight: 600;
     color: var(--gray-900);
+  }
+
+  .visit-card-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-2);
+  }
+
+  .visit-card-detail {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--gray-100);
+    border-radius: var(--radius-sm);
+    background: var(--gray-50);
+  }
+
+  .visit-card-detail-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    inline-size: 34px;
+    block-size: 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--text-muted);
+  }
+
+  .visit-card-detail-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .visit-card-detail-label {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .visit-card-detail-value {
+    overflow-wrap: anywhere;
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+
+  .visit-card-parent-role {
+    color: var(--text-muted);
+    font-weight: 500;
   }
 
   .visit-card-line {
@@ -3133,6 +3289,28 @@
     background: rgb(224 164 88 / 0.26);
   }
 
+  .family-agenda {
+    margin-block-start: var(--space-6);
+  }
+
+  .family-agenda-list li {
+    display: block;
+    padding: 0;
+  }
+
+  .family-agenda-link {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .family-agenda-link:hover .agenda-body strong {
+    color: var(--accent);
+  }
+
   /* ========== Section heads ========== */
   .section-head {
     display: flex;
@@ -3154,6 +3332,17 @@
     justify-content: space-between;
     gap: var(--space-3);
     margin-block-end: var(--space-4);
+  }
+
+  .visit-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .visit-print-report {
+    display: none;
   }
 
   .section-note {
@@ -3733,9 +3922,15 @@
     max-width: 420px;
     min-block-size: 120px;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: flex-end;
     justify-content: flex-end;
     gap: var(--space-3);
+  }
+
+  .welcome-actions > .btn {
+    flex: 1;
+    min-inline-size: 0;
   }
 
   .welcome-actions-in {
@@ -5243,6 +5438,36 @@
       inline-size: 100%;
     }
 
+    .visit-page-actions {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .visit-page-actions .btn {
+      flex: 1 1 0;
+      inline-size: auto;
+      min-width: 0;
+      min-height: 40px;
+      padding-inline: 8px;
+      gap: 6px;
+      font-size: clamp(11px, 3.2vw, 14px);
+      line-height: 1.2;
+      text-align: center;
+      white-space: normal;
+    }
+
+    .child-page .section-bar .visit-page-actions .btn {
+      inline-size: auto;
+    }
+
+    .visit-page-actions .btn svg {
+      flex: 0 0 16px;
+      width: 16px;
+      height: 16px;
+    }
+
     .home-hero {
       padding: var(--space-6) var(--space-5);
       border-radius: var(--radius-lg);
@@ -5288,13 +5513,6 @@
     .day-areas {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-3);
-    }
-
-    /* Visits: two columns of cards. */
-    .visit-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
     }
 
     /* Visit details beside the change log. */
@@ -6031,6 +6249,109 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  @media print {
+    body > :not(.visit-print-report) {
+      display: none !important;
+    }
+
+    .visit-print-report {
+      display: block !important;
+      position: static !important;
+      width: 100%;
+      color: #17212f;
+      background: #fff;
+      font: 10pt/1.5 Arial, sans-serif;
+    }
+
+    .visit-report-header {
+      margin-block-end: 20px;
+      padding-block-end: 12px;
+      border-block-end: 2px solid #17354b;
+    }
+
+    .visit-report-header h1 {
+      margin: 0 0 8px;
+      color: #17354b;
+      font-size: 19pt;
+    }
+
+    .visit-report-header p {
+      margin: 3px 0;
+    }
+
+    .visit-report-entry {
+      margin-block-end: 18px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      break-inside: avoid;
+    }
+
+    .visit-report-entry-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block-end: 8px;
+      border-block-end: 1px solid #e2e8f0;
+    }
+
+    .visit-report-entry-head h2 {
+      margin: 0;
+      color: #17354b;
+      font-size: 13pt;
+    }
+
+    .visit-report-details {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      margin: 10px 0;
+    }
+
+    .visit-report-details div {
+      min-width: 0;
+    }
+
+    .visit-report-details dt {
+      color: #64748b;
+      font-size: 8pt;
+    }
+
+    .visit-report-details dd {
+      margin: 2px 0 0;
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
+
+    .visit-report-log {
+      margin-block-start: 10px;
+      padding-block-start: 8px;
+      border-block-start: 1px solid #e2e8f0;
+    }
+
+    .visit-report-log h3 {
+      margin: 0 0 5px;
+      font-size: 10pt;
+    }
+
+    .visit-report-log ol,
+    .visit-report-log p {
+      margin: 0;
+      padding-inline-start: 20px;
+    }
+
+    .visit-report-log li {
+      margin-block: 3px;
+      break-inside: avoid;
     }
   }
 }

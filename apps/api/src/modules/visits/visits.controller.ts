@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express';
+import type { Config } from '../../config';
+import type { Logger } from '../../utils/logger';
 import { ok } from '../../utils/respond';
 import * as visitsService from './visits.service';
 
-type ChildParams = { childId: string };
-type VisitParams = ChildParams & { visitId: string };
+export type ChildParams = { childId: string };
+export type VisitParams = ChildParams & { visitId: string };
 
 export async function list(req: Request<ChildParams>, res: Response) {
   ok(res, await visitsService.listVisits(req.user!, req.params.childId));
@@ -18,22 +20,29 @@ export async function getCallRoom(req: Request<VisitParams>, res: Response) {
   ok(res, await visitsService.getCallRoom(req.user!, req.params.childId, req.params.visitId));
 }
 
-export async function create(req: Request<ChildParams>, res: Response) {
-  ok(res, await visitsService.logVisit(req.user!, req.params.childId, req.body), 201);
+export async function create(req: Request<ChildParams>, res: Response, config: Config, logger: Logger) {
+  ok(res, await visitsService.logVisit(req.user!, req.params.childId, req.body, new Date(), { config, logger }), 201);
 }
 
 export async function update(req: Request<VisitParams>, res: Response) {
   ok(res, await visitsService.editVisit(req.user!, req.params.childId, req.params.visitId, req.body));
 }
 
-export async function confirm(req: Request<VisitParams>, res: Response) {
-  ok(res, await visitsService.confirmVisit(req.user!, req.params.childId, req.params.visitId));
+export async function confirm(req: Request<VisitParams>, res: Response, config: Config, logger: Logger) {
+  ok(res, await visitsService.confirmVisit(req.user!, req.params.childId, req.params.visitId, new Date(), { config, logger }));
 }
 
-export async function cancel(req: Request<VisitParams>, res: Response) {
-  ok(res, await visitsService.cancelVisit(req.user!, req.params.childId, req.params.visitId, req.body));
+export async function recordHandoff(req: Request<VisitParams>, res: Response) {
+  ok(res, await visitsService.recordVisitHandoff(req.user!, req.params.childId, req.params.visitId, req.body));
 }
 
-export async function cantVisit(req: Request<ChildParams>, res: Response) {
-  ok(res, await visitsService.reportCantVisit(req.user!, req.params.childId, req.body), 201);
+export async function cancel(req: Request<VisitParams>, res: Response, config: Config, logger: Logger) {
+  ok(
+    res,
+    await visitsService.cancelVisit(req.user!, req.params.childId, req.params.visitId, req.body, new Date(), { config, logger }),
+  );
+}
+
+export async function cantVisit(req: Request<ChildParams>, res: Response, config: Config, logger: Logger) {
+  ok(res, await visitsService.reportCantVisit(req.user!, req.params.childId, req.body, new Date(), { config, logger }), 201);
 }

@@ -6,6 +6,7 @@ import {
   MAX_PARENTS_PER_CHILD,
   MIN_CHILD_ACCOUNT_AGE,
   ROLES,
+  VISIT_STATUSES,
   ageInYears,
   todayIn,
   type ChildDTO,
@@ -14,7 +15,7 @@ import {
 } from '@ruya/shared';
 import { Avatar } from '@/components/Avatar';
 import { Forbidden } from '@/components/Forbidden';
-import { HomeHero, nextUpcoming, type HomeVisit } from '@/components/HomeHero';
+import { FamilyVisitAgenda, HomeHero, nextUpcoming, type HomeVisit } from '@/components/HomeHero';
 import { ParentHistoryCalendar } from '@/components/daily/ParentHistoryCalendar';
 import { dictionaries, formatDate, formatNumber } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
@@ -69,6 +70,10 @@ export default async function ParentPage({ searchParams }: { searchParams: Promi
   );
 
   const next = nextUpcoming(perChild.flatMap((p) => p.homeVisits));
+  const familyUpcoming = perChild
+    .flatMap((p) => p.homeVisits)
+    .filter(({ visit }) => visit.status === VISIT_STATUSES.UPCOMING)
+    .sort((a, b) => `${a.visit.date}${a.visit.startTime}`.localeCompare(`${b.visit.date}${b.visit.startTime}`));
   const toConfirm = perChild.reduce((sum, p) => sum + p.extras.toConfirm, 0);
   const firstToConfirm = perChild.find((p) => p.extras.toConfirm > 0);
 
@@ -87,6 +92,8 @@ export default async function ParentPage({ searchParams }: { searchParams: Promi
               : undefined
           }
         />
+
+        <FamilyVisitAgenda locale={locale} visits={familyUpcoming} />
 
         {historyChild && (
           <ParentHistoryCalendar locale={locale} children={children} childId={historyChild.id} month={month} today={today} dates={historyDates} />

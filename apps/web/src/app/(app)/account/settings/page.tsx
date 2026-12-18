@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { ROLES } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
 import { LanguageChoice } from '@/components/account/LanguageChoice';
+import { PwaSettings } from '@/components/account/PwaSettings';
 import { PhoneSetting } from '@/components/account/PhoneSetting';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
 import { dictionaries } from '@/lib/i18n';
@@ -34,6 +35,8 @@ export default async function SettingsPage() {
           <section className="card">
             <LanguageChoice locale={locale} />
           </section>
+
+          <PwaSettings locale={locale} />
 
           <section className="card">
             <h2 className="section-title">{a.details}</h2>

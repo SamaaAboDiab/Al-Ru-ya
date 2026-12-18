@@ -14,13 +14,17 @@ import {
   type Role,
   type VisitAction,
   type VisitDTO,
+  type VisitHandoffAction,
+  type VisitHandoffInput,
   type VisitInput,
   type VisitStatus,
 } from '@ruya/shared';
+import type { Config } from '../../config';
 import { UserModel } from '../../models/User';
 import { VisitModel, type Visit } from '../../models/Visit';
 import type { AuthUser } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
+import type { Logger } from '../../utils/logger';
 import { toParentSummary } from '../photos/photos.service';
 import { findAccessibleChild, withAccessibleChild } from '../children/children.service';
 import { notifyVisit } from '../notifications/notifications.service';
@@ -30,6 +34,7 @@ const MAX_LISTED = 200;
 type PopulatedParent = { _id: Types.ObjectId; name: string; role: string; photoAt?: Date | null };
 type VisitDoc = Omit<Visit, 'parent'> & { _id: Types.ObjectId; parent: PopulatedParent; createdAt: Date };
 type Actor = { id: string; name: string; role: Role };
+type NotificationDelivery = { config: Config; logger: Logger };
 
 export function visitStatus(v: Pick<Visit, 'date' | 'startTime' | 'confirmedAt' | 'cancelledAt'>, now: Date): VisitStatus {
   if (v.cancelledAt) return VISIT_STATUSES.CANCELLED;
@@ -45,6 +50,10 @@ function toDTO(v: VisitDoc, user: AuthUser, now: Date): VisitDTO {
   const isVisitParent = String(v.parent._id) === user.id;
   const code = v.cancelReason?.code ?? undefined;
   const note = v.cancelReason?.note ?? undefined;
+  const handoffs = v.handoffs ?? [];
+  const hasPickup = handoffs.some((handoff) => handoff.action === 'picked_up');
+  const hasDropoff = handoffs.some((handoff) => handoff.action === 'dropped_off');
+  const canRecordHandoff = user.role !== ROLES.CHILD && status !== VISIT_STATUSES.UPCOMING && status !== VISIT_STATUSES.CANCELLED;
   return {
     id: String(v._id),
     childId: String(v.child),
@@ -53,6 +62,7 @@ function toDTO(v: VisitDoc, user: AuthUser, now: Date): VisitDTO {
     date: v.date,
     startTime: v.startTime,
     ...(v.endTime ? { endTime: v.endTime } : {}),
+    ...(v.location ? { location: v.location } : {}),
     status,
     ...(code || note
       ? { cancelReason: { ...(code ? { code: code as CancelReason } : {}), ...(note ? { note } : {}) } }
@@ -63,15 +73,25 @@ function toDTO(v: VisitDoc, user: AuthUser, now: Date): VisitDTO {
       byName: h.byName,
       byRole: h.byRole as Role,
     })),
+    handoffs: handoffs.map((handoff) => ({
+      action: handoff.action as VisitHandoffAction,
+      at: handoff.at.toISOString(),
+      byName: handoff.byName,
+      byRole: handoff.byRole as Role,
+      ...(handoff.note ? { note: handoff.note } : {}),
+    })),
     // US-09: the child edits their own entry on the day they logged it, while it is still open.
     canEdit:
       user.role === ROLES.CHILD &&
       String(v.createdBy) === user.id &&
       open &&
+      handoffs.length === 0 &&
       todayIn(undefined, v.createdAt) === todayIn(undefined, now),
     // US-10: only the parent the child is with, once the visit has started.
     canConfirm: isVisitParent && status === VISIT_STATUSES.PENDING,
-    canCancel: isVisitParent && open,
+    canCancel: isVisitParent && open && handoffs.length === 0,
+    canRecordPickup: canRecordHandoff && !hasPickup && !hasDropoff,
+    canRecordDropoff: canRecordHandoff && hasPickup && !hasDropoff,
   };
 }
 
@@ -143,7 +163,13 @@ export async function getCallRoom(user: AuthUser, childId: string, visitId: stri
 }
 
 /** US-09: the child logs a visit; both parents see it and get notified. */
-export async function logVisit(user: AuthUser, childId: string, input: VisitInput, now = new Date()) {
+export async function logVisit(
+  user: AuthUser,
+  childId: string,
+  input: VisitInput,
+  now = new Date(),
+  delivery?: NotificationDelivery,
+) {
   const child = await findAccessibleChild(user, childId);
   assertLinkedParent(child, input.parentId);
   const actor = await loadActor(user);
@@ -156,23 +182,26 @@ export async function logVisit(user: AuthUser, childId: string, input: VisitInpu
     date: input.date,
     startTime: input.startTime,
     ...(input.endTime ? { endTime: input.endTime } : {}),
+    ...(input.location ? { location: input.location } : {}),
     createdBy: user.id,
     history: [historyEntry('created', actor, now)],
   });
-  await notifyVisit(NOTIFICATION_TYPES.VISIT_LOGGED, child, created, actor);
+  await notifyVisit(NOTIFICATION_TYPES.VISIT_LOGGED, child, created, actor, delivery);
   return getVisit(user, childId, String(created._id), now);
 }
 
-/** US-09: same-day edits only, and not once the visit is confirmed or cancelled. */
+/** US-09: same-day edits only, and not after confirmation, cancellation, or the first handoff. */
 export async function editVisit(user: AuthUser, childId: string, visitId: string, input: VisitInput, now = new Date()) {
   const child = await findAccessibleChild(user, childId);
   const visit = await loadVisit(child._id, visitId);
   const current = toDTO(visit, user, now);
   if (!current.canEdit) {
     const closed = current.status === VISIT_STATUSES.CONFIRMED || current.status === VISIT_STATUSES.CANCELLED;
-    throw closed
-      ? new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed')
-      : new AppError(403, ERROR_CODES.VISIT_LOCKED, 'A visit can only be edited on the day it was logged');
+    if (closed) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+    if ((visit.handoffs ?? []).length) {
+      throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
+    }
+    throw new AppError(403, ERROR_CODES.VISIT_LOCKED, 'A visit can only be edited on the day it was logged');
   }
   assertLinkedParent(child, input.parentId);
   const actor = await loadActor(user);
@@ -183,20 +212,33 @@ export async function editVisit(user: AuthUser, childId: string, visitId: string
     date: input.date,
     startTime: input.startTime,
     ...(input.endTime ? { endTime: input.endTime } : {}),
+    ...(input.location ? { location: input.location } : {}),
     ...(input.mode === 'video' ? { callRoom: `ruya-${randomBytes(32).toString('hex')}` } : {}),
   };
   const unsetFields: Record<string, 1> = {};
   if (!input.endTime) unsetFields.endTime = 1;
+  if (!input.location) unsetFields.location = 1;
   if (input.mode !== 'video') unsetFields.callRoom = 1;
   const updated = await VisitModel.updateOne(
-    { _id: visit._id, confirmedAt: { $exists: false }, cancelledAt: { $exists: false } },
+    {
+      _id: visit._id,
+      confirmedAt: { $exists: false },
+      cancelledAt: { $exists: false },
+      'handoffs.0': { $exists: false },
+    },
     {
       $set: fields,
       ...(Object.keys(unsetFields).length ? { $unset: unsetFields } : {}),
       $push: { history: historyEntry('edited', actor, now) },
     },
   );
-  if (updated.modifiedCount === 0) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+  if (updated.modifiedCount === 0) {
+    const currentVisit = await loadVisit(child._id, visitId);
+    if ((currentVisit.handoffs ?? []).length) {
+      throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
+    }
+    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+  }
   return getVisit(user, childId, visitId, now);
 }
 
@@ -207,7 +249,13 @@ function assertVisitParent(visit: VisitDoc, user: AuthUser) {
 }
 
 /** US-10: the parent the child is with confirms it; recorded with time and author. */
-export async function confirmVisit(user: AuthUser, childId: string, visitId: string, now = new Date()) {
+export async function confirmVisit(
+  user: AuthUser,
+  childId: string,
+  visitId: string,
+  now = new Date(),
+  delivery?: NotificationDelivery,
+) {
   const child = await findAccessibleChild(user, childId);
   const visit = await loadVisit(child._id, visitId);
   assertVisitParent(visit, user);
@@ -226,12 +274,79 @@ export async function confirmVisit(user: AuthUser, childId: string, visitId: str
     },
   );
   if (updated.modifiedCount === 0) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
-  await notifyVisit(NOTIFICATION_TYPES.VISIT_CONFIRMED, child, visit, actor);
+  await notifyVisit(NOTIFICATION_TYPES.VISIT_CONFIRMED, child, visit, actor, delivery);
+  return getVisit(user, childId, visitId, now);
+}
+
+/** A linked parent records each handoff once; drop-off is only available after pick-up. */
+export async function recordVisitHandoff(
+  user: AuthUser,
+  childId: string,
+  visitId: string,
+  input: VisitHandoffInput,
+  now = new Date(),
+) {
+  const child = await findAccessibleChild(user, childId);
+  assertLinkedParent(child, user.id);
+  const visit = await loadVisit(child._id, visitId);
+  const status = visitStatus(visit, now);
+  if (status === VISIT_STATUSES.UPCOMING) {
+    throw new AppError(409, ERROR_CODES.HANDOFF_NOT_STARTED, 'The visit has not started yet');
+  }
+  if (status === VISIT_STATUSES.CANCELLED) {
+    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is cancelled');
+  }
+
+  const handoffs = visit.handoffs ?? [];
+  if (handoffs.some((handoff) => handoff.action === input.action)) {
+    throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already recorded');
+  }
+  if (input.action === 'dropped_off' && !handoffs.some((handoff) => handoff.action === 'picked_up')) {
+    throw new AppError(409, ERROR_CODES.HANDOFF_PICKUP_REQUIRED, 'Record pick-up before drop-off');
+  }
+
+  const actor = await loadActor(user);
+  const entry = {
+    action: input.action,
+    at: now,
+    by: user.id,
+    byName: actor.name,
+    byRole: actor.role,
+    ...(input.note ? { note: input.note } : {}),
+  };
+  const updated = await VisitModel.updateOne(
+    {
+      _id: visit._id,
+      child: child._id,
+      cancelledAt: { $exists: false },
+      'handoffs.action': { $ne: input.action },
+    },
+    { $push: { handoffs: entry } },
+  );
+  if (updated.modifiedCount === 0) {
+    const current = await loadVisit(child._id, visitId);
+    if (current.cancelledAt) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is cancelled');
+    const currentHandoffs = current.handoffs ?? [];
+    if (currentHandoffs.some((handoff) => handoff.action === input.action)) {
+      throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already recorded');
+    }
+    if (input.action === 'dropped_off' && !currentHandoffs.some((handoff) => handoff.action === 'picked_up')) {
+      throw new AppError(409, ERROR_CODES.HANDOFF_PICKUP_REQUIRED, 'Record pick-up before drop-off');
+    }
+    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+  }
   return getVisit(user, childId, visitId, now);
 }
 
 /** US-11: "I can't visit" on an open visit. The visit stays in the log as cancelled. */
-export async function cancelVisit(user: AuthUser, childId: string, visitId: string, input: CancelVisitInput, now = new Date()) {
+export async function cancelVisit(
+  user: AuthUser,
+  childId: string,
+  visitId: string,
+  input: CancelVisitInput,
+  now = new Date(),
+  delivery?: NotificationDelivery,
+) {
   const child = await findAccessibleChild(user, childId);
   const visit = await loadVisit(child._id, visitId);
   assertVisitParent(visit, user);
@@ -239,23 +354,43 @@ export async function cancelVisit(user: AuthUser, childId: string, visitId: stri
   if (status === VISIT_STATUSES.CONFIRMED || status === VISIT_STATUSES.CANCELLED) {
     throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
   }
+  if ((visit.handoffs ?? []).length) {
+    throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
+  }
 
   const actor = await loadActor(user);
   const cancelReason = { ...(input.reasonCode ? { code: input.reasonCode } : {}), ...(input.note ? { note: input.note } : {}) };
   const updated = await VisitModel.updateOne(
-    { _id: visit._id, confirmedAt: { $exists: false }, cancelledAt: { $exists: false } },
+    {
+      _id: visit._id,
+      confirmedAt: { $exists: false },
+      cancelledAt: { $exists: false },
+      'handoffs.0': { $exists: false },
+    },
     {
       $set: { cancelledAt: now, cancelledBy: user.id, cancelReason },
       $push: { history: historyEntry('cancelled', actor, now) },
     },
   );
-  if (updated.modifiedCount === 0) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
-  await notifyVisit(NOTIFICATION_TYPES.VISIT_CANCELLED, child, { ...visit, cancelReason }, actor);
+  if (updated.modifiedCount === 0) {
+    const currentVisit = await loadVisit(child._id, visitId);
+    if ((currentVisit.handoffs ?? []).length) {
+      throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
+    }
+    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+  }
+  await notifyVisit(NOTIFICATION_TYPES.VISIT_CANCELLED, child, { ...visit, cancelReason }, actor, delivery);
   return getVisit(user, childId, visitId, now);
 }
 
 /** US-11: "I can't visit" for a date the child hasn't logged yet. Creates the record as cancelled. */
-export async function reportCantVisit(user: AuthUser, childId: string, input: CantVisitInput, now = new Date()) {
+export async function reportCantVisit(
+  user: AuthUser,
+  childId: string,
+  input: CantVisitInput,
+  now = new Date(),
+  delivery?: NotificationDelivery,
+) {
   const child = await findAccessibleChild(user, childId);
   const actor = await loadActor(user);
   const cancelReason = { ...(input.reasonCode ? { code: input.reasonCode } : {}), ...(input.note ? { note: input.note } : {}) };
@@ -271,6 +406,6 @@ export async function reportCantVisit(user: AuthUser, childId: string, input: Ca
     cancelReason,
     history: [historyEntry('created', actor, now), historyEntry('cancelled', actor, now)],
   });
-  await notifyVisit(NOTIFICATION_TYPES.VISIT_CANCELLED, child, created, actor);
+  await notifyVisit(NOTIFICATION_TYPES.VISIT_CANCELLED, child, created, actor, delivery);
   return getVisit(user, childId, String(created._id), now);
 }

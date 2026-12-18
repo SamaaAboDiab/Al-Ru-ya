@@ -1,8 +1,8 @@
-import { BellRing, CalendarClock, ChevronRight, Clock } from 'lucide-react';
+import { BellRing, CalendarClock, CalendarDays, ChevronRight, Clock } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { VISIT_STATUSES, addDays, todayIn, type Locale, type VisitDTO } from '@ruya/shared';
-import { dictionaries, formatDayLong } from '@/lib/i18n';
+import { dictionaries, formatDayLong, formatNumber } from '@/lib/i18n';
 import { LogoMark } from './Logo';
 import { timeRange } from './visits/VisitList';
 
@@ -13,6 +13,44 @@ export function nextUpcoming(visits: HomeVisit[]) {
   return visits
     .filter((v) => v.visit.status === VISIT_STATUSES.UPCOMING)
     .sort((a, b) => `${a.visit.date}${a.visit.startTime}`.localeCompare(`${b.visit.date}${b.visit.startTime}`))[0];
+}
+
+export function FamilyVisitAgenda({ locale, visits }: { locale: Locale; visits: HomeVisit[] }) {
+  const t = dictionaries[locale].home;
+  return (
+    <section className="card family-agenda">
+      <header className="overview-card-head">
+        <span className="overview-icon">
+          <CalendarDays size={20} aria-hidden />
+        </span>
+        <h2>{t.familyVisits}</h2>
+        <span className="chip chip-info">{t.upcomingCount(visits.length)}</span>
+      </header>
+      {visits.length === 0 ? (
+        <p className="overview-empty">{t.noFamilyVisits}</p>
+      ) : (
+        <ol className="agenda family-agenda-list">
+          {visits.map((entry) => (
+            <li key={entry.visit.id}>
+              <Link href={entry.href} className="family-agenda-link">
+                <span className="agenda-time display">{dayLabel(entry.visit.date, locale)}</span>
+                <span className="agenda-body">
+                  <strong>
+                    <bdi>{entry.childName}</bdi>
+                  </strong>
+                  <span className="agenda-meta">
+                    <Clock size={14} aria-hidden />
+                    {timeRange(entry.visit, locale)}
+                    <span>{t.withParent(entry.visit.parent.name)}</span>
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 function dayLabel(date: string, locale: Locale) {

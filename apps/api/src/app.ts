@@ -54,7 +54,7 @@ export function createApp(
   );
   app.use('/api/children/:childId/schedule', scheduleRoutes(config));
   app.use('/api/children/:childId/daily-logs', dailyLogRoutes(config));
-  app.use('/api/children/:childId/visits', visitRoutes(config));
+  app.use('/api/children/:childId/visits', visitRoutes(config, logger));
   app.use('/api/children/:childId/conversations', messageRoutes(config, limiter(300)));
   app.use('/api/notifications', notificationRoutes(config));
   app.use('/api/users', photoRoutes(config, limiter(30)));

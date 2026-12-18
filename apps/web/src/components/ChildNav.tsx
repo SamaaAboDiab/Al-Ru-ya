@@ -27,7 +27,7 @@ export function ChildNav({ locale, variant }: { locale: Locale; variant: 'inline
       {items.map(({ href, label, Icon, exact }) => {
         const active = exact ? path === href : path === href || path.startsWith(`${href}/`);
         return (
-          <Link key={href} href={href} className="child-nav-item" aria-current={active ? 'page' : undefined}>
+          <Link key={href} href={href} prefetch={true} className="child-nav-item" aria-current={active ? 'page' : undefined}>
             <Icon size={20} aria-hidden />
             <span>{label}</span>
           </Link>

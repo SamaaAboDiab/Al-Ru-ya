@@ -6,6 +6,7 @@ import { ChildContext } from '@/components/ChildContext';
 import { Forbidden } from '@/components/Forbidden';
 import { CantVisitDialog } from '@/components/visits/ParentVisitActions';
 import { VisitList } from '@/components/visits/VisitList';
+import { VisitReportButton } from '@/components/visits/VisitReportButton';
 import { dictionaries, formatNumber } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
 import { getChild, getCurrentUser, getLocale, getVisits } from '@/lib/server';
@@ -44,7 +45,12 @@ export default async function ChildVisitsPage({ params, searchParams }: Props) {
         <div className="content-narrow">
           <div className="section-bar">
             <p className="section-note">{t.visits.childSubtitle}</p>
-            <CantVisitDialog locale={locale} childId={childId} />
+            <div className="visit-page-actions">
+              {visits.length > 0 && (
+                <VisitReportButton locale={locale} childName={child.name} childGender={child.gender} visits={visits} />
+              )}
+              <CantVisitDialog locale={locale} childId={childId} />
+            </div>
           </div>
 
           {visits.length > 0 && (

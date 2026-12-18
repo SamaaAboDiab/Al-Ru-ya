@@ -18,11 +18,11 @@
 
 When parents separate, the child is often caught in the middle: Who has the child this weekend? Was the visit confirmed? How was the child's day?
 
-Al-Ru'ya puts all of this in one calm place. Both parents see the child's week, visits are confirmed by both sides, and the child can keep in touch with each parent. Every child's information stays private.
+Al-Ru'ya puts all of this in one calm place. Both parents see the child's week, visit handoffs can be logged with their actual times and agreed place, and the child can keep in touch with each parent. Every child's information stays private.
 
 لما الأب والأم بينفصلوا، الطفل غالبًا بيبقى في النص: مين معاه الطفل الويك إند ده؟ الزيارة اتأكدت ولا لأ؟ يومه كان عامل إزاي؟
 
-الرؤية بتجمع كل ده في مكان واحد هادي. الأب والأم الاتنين بيشوفوا أسبوع الطفل، والزيارات بتتأكد من الطرفين، والطفل يقدر يفضل على تواصل مع كل واحد فيهم. وبيانات كل طفل خاصة بيه لوحده.
+الرؤية بتجمع كل ده في مكان واحد هادي. الأب والأم الاتنين بيشوفوا أسبوع الطفل، وممكن تسجيل وقت ومكان استلامه وتسليمه، والطفل يقدر يفضل على تواصل مع كل واحد فيهم. وبيانات كل طفل خاصة بيه لوحده.
 
 The site works in **Arabic and English** — switch any time from the language button at the top.
 
@@ -73,7 +73,7 @@ Open the child's page to see everything in one place:
 | Summary | Today at a glance: schedule, diary, visits and messages | **الملخص**: اليوم كله على بعضه |
 | Schedule | The child's weekly schedule | **الجدول**: جدول الطفل الأسبوعي |
 | Diary | What the child did today, with the time of each item | **اليوميات**: الطفل عمل إيه النهارده، وكل حاجة بوقتها |
-| Visits | Every visit and its status — nothing is deleted, every change is recorded with who made it and when | **الزيارات**: كل زيارة وحالتها — مفيش زيارة بتتمسح، وكل تغيير متسجل بوقته وصاحبه |
+| Visits | Every visit and its status, agreed handoff place, and pick-up/drop-off times and notes — nothing is deleted | **الزيارات**: كل زيارة وحالتها ومكان التسليم المتفق عليه ووقت الاستلام والتسليم وملاحظاتهما — مفيش زيارة بتتمسح |
 | Messages | A private chat between you and your child | **الرسايل**: محادثة خاصة بينك وبين طفلك |
 
 ![Child summary](docs/screenshots/ruya-child-summary.jpg)
@@ -89,6 +89,14 @@ The child signs in with their own account. They fill in their weekly schedule an
 The bell at the top tells you about new visits, schedule changes and messages.
 
 الجرس اللي فوق بينبّهك بالزيارات الجديدة، وتغييرات الجدول، والرسايل.
+
+On a phone, open **Account → Settings** to enable visit push notifications or install Al-Ru'ya on your home screen. Push alerts cover visits that are logged, confirmed or cancelled. The site must be served over HTTPS (localhost is allowed during development); on iPhone/iPad, add it to the home screen from Safari before enabling push.
+
+To enable push on the API, generate a VAPID key pair from `apps/api` with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in the API environment. Use a `mailto:` or HTTPS URL for the subject, and keep the private key secret—never commit it.
+
+من الموبايل، افتح **حسابي ← الإعدادات** لتفعيل إشعارات الزيارات أو تثبيت الرؤية على الشاشة الرئيسية. التنبيهات بتوصلك عند تسجيل الزيارة أو تأكيدها أو إلغائها. لازم الموقع يشتغل على HTTPS (ما عدا localhost أثناء التطوير). على iPhone أو iPad، أضف الموقع للشاشة الرئيسية من Safari قبل تفعيل الإشعارات.
+
+لتفعيل الإشعارات على الخادم، أنشئ زوج مفاتيح VAPID من مجلد `apps/api` بالأمر `npx web-push generate-vapid-keys`، ثم أضف `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`VAPID_SUBJECT` إلى إعدادات بيئة الـ API. استخدم عنوانًا يبدأ بـ `mailto:` أو HTTPS في `VAPID_SUBJECT`، ولا تحفظ المفتاح الخاص في Git أو داخل ملفات المشروع.
 
 ---
 

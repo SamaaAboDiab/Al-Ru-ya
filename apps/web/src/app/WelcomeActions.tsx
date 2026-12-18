@@ -9,10 +9,10 @@ export function WelcomeActions({ locale }: { locale: Locale }) {
 
   return (
     <div className="welcome-actions welcome-actions-in">
-      <Link href="/register" className="btn btn-on-dark">
+      <Link href="/register" prefetch={true} className="btn btn-on-dark">
         {t.createAccount}
       </Link>
-      <Link href="/login" className="btn btn-outline-dark">
+      <Link href="/login" prefetch={true} className="btn btn-outline-dark">
         {t.signIn}
       </Link>
     </div>

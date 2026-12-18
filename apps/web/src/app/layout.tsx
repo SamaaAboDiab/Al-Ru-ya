@@ -22,7 +22,13 @@ const readex = Readex_Pro({
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getDictionary();
-  return { title: t.appName, description: t.tagline };
+  return {
+    title: t.appName,
+    description: t.tagline,
+    manifest: '/manifest.webmanifest',
+    icons: { apple: '/apple-touch-icon.png' },
+    appleWebApp: { capable: true, title: t.appName, statusBarStyle: 'default' },
+  };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

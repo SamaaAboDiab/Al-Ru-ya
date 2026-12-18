@@ -96,13 +96,17 @@ export const VISIT_STATUSES = {
 export type VisitStatus = (typeof VISIT_STATUSES)[keyof typeof VISIT_STATUSES];
 export const VISIT_MODES = ['in_person', 'video'] as const;
 export type VisitMode = (typeof VISIT_MODES)[number];
+/** The two parent-reported events that bracket an in-person visit. */
+export const VISIT_HANDOFF_ACTIONS = ['picked_up', 'dropped_off'] as const;
+export type VisitHandoffAction = (typeof VISIT_HANDOFF_ACTIONS)[number];
+export const LOCATION_MAX_LENGTH = 80;
 
 /** US-11: reasons a parent can pick for "I can't visit". "other" needs a note. */
 export const CANCEL_REASONS = ['sick', 'work', 'travel', 'emergency', 'other'] as const;
 export type CancelReason = (typeof CANCEL_REASONS)[number];
 export const CANCEL_NOTE_MAX = 200;
 
-/** US-13: every change to a visit is kept with its time and author. */
+/** US-13: visit edits/status changes are logged separately from the handoff events. */
 export const VISIT_ACTIONS = ['created', 'edited', 'confirmed', 'cancelled'] as const;
 export type VisitAction = (typeof VISIT_ACTIONS)[number];
 

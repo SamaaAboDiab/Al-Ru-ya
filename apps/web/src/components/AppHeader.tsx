@@ -11,7 +11,7 @@ import { LogoMark } from './Logo';
 export function BrandLink({ locale }: { locale: Locale }) {
   const t = dictionaries[locale];
   return (
-    <Link href="/" className="brand">
+    <Link href="/" prefetch={true} className="brand">
       <LogoMark size={44} />
       <span className="brand-text">
         <span className="brand-name">{t.appName}</span>
@@ -43,13 +43,14 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
           <LanguageSwitcher locale={locale} />
           <Link
             href="/calls"
+            prefetch={true}
             className="icon-btn call-shortcut"
             aria-label={t.visits.videoCallsTitle}
             title={t.visits.videoCallsTitle}
           >
             <Phone size={20} aria-hidden />
           </Link>
-          <Link href="/notifications" className="icon-btn bell" aria-label={bellLabel} title={bellLabel}>
+          <Link href="/notifications" prefetch={true} className="icon-btn bell" aria-label={bellLabel} title={bellLabel}>
             <Bell size={20} aria-hidden />
             {unread > 0 && (
               <span className="bell-badge" aria-hidden>
@@ -57,7 +58,7 @@ export async function AppHeader({ locale, user }: { locale: Locale; user: UserDT
               </span>
             )}
           </Link>
-          <Link href="/account" className="user-chip" aria-label={t.account.open} title={t.account.open}>
+          <Link href="/account" prefetch={true} className="user-chip" aria-label={t.account.open} title={t.account.open}>
             <Avatar name={user.name} id={user.id} photo={user.photoUrl} />
             <span className="user-chip-name">
               <bdi>{user.name}</bdi>

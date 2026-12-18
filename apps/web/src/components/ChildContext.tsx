@@ -24,7 +24,7 @@ export function ChildContext({ locale, child, active }: { locale: Locale; child:
 
   const links = (className: string) =>
     sections.map(({ id, href, label, Icon }) => (
-      <Link key={id} href={href} className={className} aria-current={id === active ? 'page' : undefined}>
+      <Link key={id} href={href} prefetch={true} className={className} aria-current={id === active ? 'page' : undefined}>
         <Icon size={20} aria-hidden />
         <span>{label}</span>
       </Link>

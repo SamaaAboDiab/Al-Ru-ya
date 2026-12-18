@@ -31,10 +31,21 @@ describe('US-09 the child logs a visit', () => {
     const f = await family();
     const res = await f.kid
       .post(url(f.childId))
-      .send({ parentId: f.fatherId, date: addDays(today(), -1), startTime: '16:00' });
+      .send({
+        parentId: f.fatherId,
+        date: addDays(today(), -1),
+        startTime: '16:00',
+        location: 'Library entrance',
+      });
 
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ status: 'pending', parent: { name: 'Ali', role: 'father' }, canEdit: true });
+    expect(res.body.data).toMatchObject({
+      status: 'pending',
+      parent: { name: 'Ali', role: 'father' },
+      location: 'Library entrance',
+      handoffs: [],
+      canEdit: true,
+    });
     expect(res.body.data.history).toEqual([expect.objectContaining({ action: 'created', byName: 'Yassin', byRole: 'child' })]);
 
     for (const parent of [f.mother, f.father]) {
@@ -142,6 +153,95 @@ describe('US-10 the parent confirms the child is with them', () => {
     const res = await f.kid.put(url(f.childId, `/${id}`)).send({ parentId: f.fatherId, date: today(), startTime: '09:00' });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('VISIT_CLOSED');
+  });
+});
+
+describe('visit handoffs', () => {
+  it('records only one pickup when both parents submit at the same time', async () => {
+    const f = await family();
+    const id = await pendingVisitWithFather(f);
+    const results = await Promise.all(
+      [f.mother, f.father].map((parent) =>
+        parent.post(url(f.childId, `/${id}/handoffs`)).send({ action: 'picked_up' }),
+      ),
+    );
+
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    expect((await f.mother.get(url(f.childId, `/${id}`))).body.data.handoffs).toHaveLength(1);
+  });
+
+  it('records pickup and drop-off once with server timestamps and notes for both parents', async () => {
+    const f = await family();
+    const id = await pendingVisitWithFather(f);
+
+    const pickup = await f.mother
+      .post(url(f.childId, `/${id}/handoffs`))
+      .send({ action: 'picked_up', note: 'Met at the school gate' });
+    expect(pickup.status).toBe(200);
+    expect(pickup.body.data).toMatchObject({
+      canRecordPickup: false,
+      canRecordDropoff: true,
+      handoffs: [{ action: 'picked_up', byName: 'Mona', byRole: 'mother', note: 'Met at the school gate' }],
+    });
+    expect(Date.parse(pickup.body.data.handoffs[0].at)).not.toBeNaN();
+    expect((await f.father.get(url(f.childId, `/${id}`))).body.data.handoffs).toEqual(pickup.body.data.handoffs);
+
+    const editAfterPickup = await f.kid
+      .put(url(f.childId, `/${id}`))
+      .send({ parentId: f.fatherId, date: today(), startTime: '17:00' });
+    expect(editAfterPickup.status).toBe(409);
+    expect(editAfterPickup.body.error.code).toBe('VISIT_HANDOFF_STARTED');
+    const cancelAfterPickup = await f.father
+      .post(url(f.childId, `/${id}/cancel`))
+      .send({ reasonCode: 'work' });
+    expect(cancelAfterPickup.status).toBe(409);
+    expect(cancelAfterPickup.body.error.code).toBe('VISIT_HANDOFF_STARTED');
+
+    await f.father.post(url(f.childId, `/${id}/confirm`));
+
+    const duplicate = await f.father
+      .post(url(f.childId, `/${id}/handoffs`))
+      .send({ action: 'picked_up' });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('HANDOFF_ALREADY_RECORDED');
+
+    const dropoff = await f.father
+      .post(url(f.childId, `/${id}/handoffs`))
+      .send({ action: 'dropped_off', note: 'Returned before 6pm' });
+    expect(dropoff.status).toBe(200);
+    expect(dropoff.body.data).toMatchObject({
+      canRecordPickup: false,
+      canRecordDropoff: false,
+      handoffs: [
+        { action: 'picked_up', byName: 'Mona' },
+        { action: 'dropped_off', byName: 'Ali', note: 'Returned before 6pm' },
+      ],
+    });
+    expect((await f.kid.get(url(f.childId, `/${id}`))).body.data.handoffs).toHaveLength(2);
+  });
+
+  it('requires a started visit and pickup before drop-off, and rejects child accounts', async () => {
+    const f = await family();
+    const future = await f.kid
+      .post(url(f.childId))
+      .send({ parentId: f.fatherId, date: addDays(today(), 2), startTime: '10:00' });
+    const tooEarly = await f.father
+      .post(url(f.childId, `/${future.body.data.id}/handoffs`))
+      .send({ action: 'picked_up' });
+    expect(tooEarly.status).toBe(409);
+    expect(tooEarly.body.error.code).toBe('HANDOFF_NOT_STARTED');
+
+    const id = await pendingVisitWithFather(f);
+    const dropoffFirst = await f.mother
+      .post(url(f.childId, `/${id}/handoffs`))
+      .send({ action: 'dropped_off' });
+    expect(dropoffFirst.status).toBe(409);
+    expect(dropoffFirst.body.error.code).toBe('HANDOFF_PICKUP_REQUIRED');
+
+    const childAttempt = await f.kid
+      .post(url(f.childId, `/${id}/handoffs`))
+      .send({ action: 'picked_up' });
+    expect(childAttempt.status).toBe(403);
   });
 });
 

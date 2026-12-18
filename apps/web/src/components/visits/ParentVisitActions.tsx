@@ -1,9 +1,16 @@
 'use client';
 
-import { CalendarX, CircleCheck } from 'lucide-react';
+import { CalendarX, CircleCheck, LogOut, PackageCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
-import { CANCEL_NOTE_MAX, CANCEL_REASONS, todayIn, type Locale, type VisitDTO } from '@ruya/shared';
+import {
+  CANCEL_NOTE_MAX,
+  CANCEL_REASONS,
+  todayIn,
+  type Locale,
+  type VisitDTO,
+  type VisitHandoffAction,
+} from '@ruya/shared';
 import { Dialog } from '@/components/Dialog';
 import { Field } from '@/components/Field';
 import { PickerField } from '@/components/PickerField';
@@ -33,6 +40,72 @@ export function ConfirmVisitButton({ locale, childId, visitId }: { locale: Local
       </SubmitButton>
       <p className="muted field-hint">{t.visits.confirmHint}</p>
     </div>
+  );
+}
+
+export function RecordVisitHandoffDialog({
+  locale,
+  childId,
+  visitId,
+  action,
+}: {
+  locale: Locale;
+  childId: string;
+  visitId: string;
+  action: VisitHandoffAction;
+}) {
+  const t = dictionaries[locale];
+  const h = t.visits.handoffs;
+  const router = useRouter();
+  const { pending, formError, fieldErrors, submit } = useApiForm<VisitDTO>(locale);
+  const isPickup = action === 'picked_up';
+  const ActionIcon = isPickup ? PackageCheck : LogOut;
+  const title = isPickup ? h.pickupTitle : h.dropoffTitle;
+  const description = isPickup ? h.pickupDescription : h.dropoffDescription;
+  const label = isPickup ? h.recordPickup : h.recordDropoff;
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>, close: () => void) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const result = await submit(`/api/children/${childId}/visits/${visitId}/handoffs`, {
+      action,
+      note: form.get('note') || '',
+    });
+    if (result.ok) {
+      close();
+      router.refresh();
+    }
+  }
+
+  return (
+    <Dialog
+      title={title}
+      description={description}
+      icon={<ActionIcon size={22} aria-hidden />}
+      closeLabel={t.close}
+      trigger={(open) => (
+        <button type="button" className="btn btn-secondary btn-block" onClick={open}>
+          <ActionIcon size={18} aria-hidden />
+          {label}
+        </button>
+      )}
+    >
+      {(close) => (
+        <form className="form" onSubmit={(e) => onSubmit(e, close)} noValidate>
+          {formError && <FormAlert>{formError}</FormAlert>}
+          <Field
+            label={t.visits.noteLabel}
+            name="note"
+            placeholder={h.notePlaceholder}
+            maxLength={CANCEL_NOTE_MAX}
+            error={fieldErrors.note}
+          />
+          <SubmitButton className="btn btn-primary btn-block" loading={pending}>
+            {label}
+          </SubmitButton>
+        </form>
+      )}
+    </Dialog>
   );
 }
 

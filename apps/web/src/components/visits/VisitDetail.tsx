@@ -1,7 +1,7 @@
-import { CircleCheck, CirclePlus, CircleX, Clock, Pencil, Video } from 'lucide-react';
+import { CircleCheck, CirclePlus, CircleX, Clock, LogOut, MapPin, PackageCheck, Pencil, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { ChildGender, Locale, VisitAction, VisitDTO } from '@ruya/shared';
+import type { ChildGender, Locale, VisitAction, VisitDTO, VisitHandoffAction } from '@ruya/shared';
 import { Avatar } from '@/components/Avatar';
 import { BackButton } from '@/components/BackButton';
 import { dictionaries, formatDateParts, formatDateTime, formatDayLong } from '@/lib/i18n';
@@ -13,6 +13,10 @@ const ACTION_ICONS: Record<VisitAction, typeof CircleCheck> = {
   edited: Pencil,
   confirmed: CircleCheck,
   cancelled: CircleX,
+};
+const HANDOFF_ICONS: Record<VisitHandoffAction, typeof PackageCheck> = {
+  picked_up: PackageCheck,
+  dropped_off: LogOut,
 };
 
 /** US-10/13: the visit as a large calendar leaf, the cancellation reason, actions, and the full change log. */
@@ -73,6 +77,12 @@ export function VisitDetail({
                 <Avatar name={visit.parent.name} id={visit.parent.id} photo={visit.parent.photoUrl} size="sm" />
                 {t.visits.with(visit.parent.name, t.fields[visit.parent.role])}
               </span>
+              {visit.location && (
+                <span className="visit-card-line">
+                  <MapPin size={16} aria-hidden />
+                  <bdi>{visit.location}</bdi>
+                </span>
+              )}
             </div>
           </div>
 
@@ -82,6 +92,39 @@ export function VisitDetail({
             </p>
           )}
           {actions && <div className="visit-hero-actions">{actions}</div>}
+        </section>
+
+        <section className="card">
+          <h2 className="section-title">{t.visits.handoffs.title}</h2>
+          {visit.handoffs.length ? (
+            <ol className="timeline">
+              {visit.handoffs.map((handoff, i) => {
+                const Icon = HANDOFF_ICONS[handoff.action];
+                return (
+                  <li key={i} className="timeline-item" data-action={handoff.action}>
+                    <span className="timeline-dot">
+                      <Icon size={16} aria-hidden />
+                    </span>
+                    <div>
+                      <strong>{t.visits.handoffs[handoff.action]}</strong>{' '}
+                      <span className="muted">
+                        {t.visits.by(handoff.byName)} (
+                        {handoff.byRole === 'child' ? t.parent.childLabel(childGender) : t.fields[handoff.byRole]})
+                      </span>
+                      <div className="timeline-time">{formatDateTime(handoff.at, locale)}</div>
+                      {handoff.note && (
+                        <p className="muted">
+                          {t.visits.noteLabel}: <bdi>{handoff.note}</bdi>
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="muted">{t.visits.handoffs.empty}</p>
+          )}
         </section>
 
         <section className="card">
