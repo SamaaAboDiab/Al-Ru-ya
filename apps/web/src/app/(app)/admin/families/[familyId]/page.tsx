@@ -17,7 +17,7 @@ export default async function AdminFamilyFilePage({ params }: { params: Promise<
 
   const t = dictionaries[locale];
   return (
-    <main className="page admin-page">
+    <main id="main" className="page admin-page">
       <div className="page-head">
         <div>
           <h1 className="page-title">{t.admin.fileTitle}</h1>

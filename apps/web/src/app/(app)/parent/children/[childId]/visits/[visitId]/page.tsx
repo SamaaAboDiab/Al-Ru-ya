@@ -28,7 +28,7 @@ export default async function ParentVisitPage({ params }: Props) {
   const showActions = open || visit.canRecordPickup || visit.canRecordDropoff;
 
   return (
-    <main className="page child-page">
+    <main id="main" className="page child-page">
       <ChildContext locale={locale} child={child} active="visits" />
       <div className="content-narrow">
         <VisitDetail

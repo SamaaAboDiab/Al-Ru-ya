@@ -40,7 +40,7 @@ export default async function ChildVisitsPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <main className="page child-page">
+      <main id="main" className="page child-page">
         <ChildContext locale={locale} child={child} active="visits" />
         <div className="content-narrow">
           <div className="section-bar">

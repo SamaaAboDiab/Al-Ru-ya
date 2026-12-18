@@ -25,7 +25,7 @@ export default async function ChildChatPage({ params }: { params: Promise<{ pare
   const t = dictionaries[locale];
 
   return (
-    <main className="page page-chat page-chat-full">
+    <main id="main" className="page page-chat page-chat-full">
       <div className="chat-head">
         <BackButton href="/child/messages" label={t.messages.myTitle} />
         <Avatar name={parent.name} id={parent.id} photo={parent.photoUrl} size="lg" />

@@ -66,7 +66,7 @@ export default async function ChildOverviewPage({ params }: { params: Promise<{ 
   const pendingInvite = invitations?.find((i) => i.status === INVITE_STATUSES.PENDING);
 
   return (
-    <main className="page child-page">
+    <main id="main" className="page child-page">
       <ChildContext locale={locale} child={child} active="overview" />
 
       <p className="overview-date display">
