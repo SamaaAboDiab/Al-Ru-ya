@@ -21,9 +21,11 @@ export function CompleteForm({ locale, draft, next }: Props) {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!e.currentTarget.reportValidity()) return;
     const form = new FormData(e.currentTarget);
     const result = await submit('/api/auth/signup', {
       name: form.get('name'),
+      nationalId: form.get('nationalId'),
       role: form.get('role') ?? undefined,
       // A proven email can't be changed, so it isn't sent at all.
       ...(draft.emailVerified ? {} : { email: form.get('email') }),
@@ -55,6 +57,23 @@ export function CompleteForm({ locale, draft, next }: Props) {
         required
         defaultValue={draft.name}
         error={fieldErrors.name}
+      />
+      <Field
+        label={t.register.nationalId}
+        name="nationalId"
+        type="text"
+        inputMode="numeric"
+        lang="en"
+        autoComplete="off"
+        dir="ltr"
+        minLength={14}
+        maxLength={14}
+        pattern="[0-9٠-٩۰-۹]{14}"
+        required
+        placeholder="12345678901234"
+        title={t.fieldErrors.NATIONAL_ID_INVALID}
+        hint={t.register.nationalIdHint}
+        error={fieldErrors.nationalId}
       />
       <Field
         label={t.fields.email}

@@ -25,12 +25,9 @@ export function RegisterForm({ locale, next, email }: Props) {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!e.currentTarget.reportValidity()) return;
     const form = new FormData(e.currentTarget);
     if (phoneValue.trim() && !phoneSent) {
-      if (!e.currentTarget.checkValidity()) {
-        e.currentTarget.reportValidity();
-        return;
-      }
       const sent = await phoneRequest.submit('/api/auth/phone/send', { phone: phoneValue, locale });
       if (sent.ok) setPhoneSent(true);
       return;
@@ -39,6 +36,7 @@ export function RegisterForm({ locale, next, email }: Props) {
       name: form.get('name'),
       email: form.get('email'),
       password: form.get('password'),
+      nationalId: form.get('nationalId'),
       role: form.get('role') ?? undefined,
       locale,
       ...(phoneSent
@@ -74,6 +72,23 @@ export function RegisterForm({ locale, next, email }: Props) {
         required
         defaultValue={email}
         error={fieldErrors.email}
+      />
+      <Field
+        label={t.register.nationalId}
+        name="nationalId"
+        type="text"
+        inputMode="numeric"
+        lang="en"
+        autoComplete="off"
+        dir="ltr"
+        minLength={14}
+        maxLength={14}
+        pattern="[0-9٠-٩۰-۹]{14}"
+        required
+        placeholder="12345678901234"
+        title={t.fieldErrors.NATIONAL_ID_INVALID}
+        hint={t.register.nationalIdHint}
+        error={fieldErrors.nationalId}
       />
       {phoneRequest.formError && !phoneRequest.fieldErrors.phone && <FormAlert>{phoneRequest.formError}</FormAlert>}
       <Field

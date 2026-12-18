@@ -7,6 +7,7 @@ import {
   phoneSendSchema,
   phoneVerifySchema,
   loginSchema,
+  nationalIdSchema,
   registerParentSchema,
   resetPasswordSchema,
 } from '@ruya/shared';
@@ -33,6 +34,8 @@ export function authRoutes(config: Config, authLimiter: RequestHandler, deps: Au
   router.post('/phone/verify', authLimiter, validateBody(phoneVerifySchema), controller.phoneVerify);
   router.post('/phone/link', requireAuth(config.JWT_SECRET), authLimiter, validateBody(phoneVerifySchema), controller.phoneLink);
   router.delete('/phone', requireAuth(config.JWT_SECRET), controller.phoneUnlink);
+  router.put('/me/national-id', requireAuth(config.JWT_SECRET), validateBody(nationalIdSchema), controller.setNationalId);
+  router.delete('/me/national-id', requireAuth(config.JWT_SECRET), controller.removeNationalId);
   router.get('/signup', controller.signupDraft);
   router.post('/signup', authLimiter, validateBody(completeSignupSchema), controller.completeSignup);
 

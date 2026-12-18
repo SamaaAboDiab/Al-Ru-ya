@@ -55,7 +55,11 @@ describe('sign in with Google', () => {
       emailVerified: true,
     });
 
-    expect((await agent.post('/api/auth/signup').send({ name: 'Sara', role: 'mother' })).status).toBe(201);
+    expect((await agent.post('/api/auth/signup').send({
+      name: 'Sara',
+      role: 'mother',
+      nationalId: '29901011234567',
+    })).status).toBe(201);
 
     // Next time, the Google account alone signs her in.
     googleReturns({ sub: 'g-123', email: 'sara@gmail.com' });

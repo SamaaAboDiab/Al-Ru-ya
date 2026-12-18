@@ -37,6 +37,8 @@ export interface UserDTO {
   childId?: string;
   /** Verified mobile (E.164), when the person added one. */
   phone?: string;
+  /** Indicates the account has an optional national ID registered; the ID itself is never returned. */
+  hasNationalId?: boolean;
   /** Present when the person has a profile photo. Only family members can load it. */
   photoUrl?: string;
 }

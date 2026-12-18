@@ -77,15 +77,19 @@ export async function linkedFamily(app: ReturnType<typeof createApp>, tag = '') 
 
 export async function registerParent(
   app: ReturnType<typeof createApp>,
-  overrides: Partial<{ name: string; email: string; password: string; role: string }> = {},
+  overrides: Partial<{ name: string; email: string; password: string; role: string; nationalId: string }> = {},
 ) {
+  const testNationalId = `9${String(++nextTestNationalId).padStart(13, '0')}`;
   const agent = request.agent(app);
   const res = await agent.post('/api/auth/register').send({
     name: 'Mona',
     email: 'mona@example.com',
     password: 'password123',
+    nationalId: testNationalId,
     role: 'mother',
     ...overrides,
   });
   return { agent, res };
 }
+
+let nextTestNationalId = 0;

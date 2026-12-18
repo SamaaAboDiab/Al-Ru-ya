@@ -38,6 +38,14 @@ const phoneCode = z
   .string()
   .transform((value) => toLatinDigits(value).replace(/\s/g, ''))
   .pipe(z.string().regex(/^\d{6}$/, 'CODE_INVALID'));
+const nationalId = z.preprocess(
+  (value) => (typeof value === 'string' ? toLatinDigits(value.trim()) : value === undefined ? '' : value),
+  z.string().regex(/^\d{14}$/, 'NATIONAL_ID_INVALID'),
+);
+const optionalNationalId = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  nationalId.optional(),
+);
 
 const isoDate = z
   .string()
@@ -50,6 +58,7 @@ export const registerParentSchema = z.object({
   name,
   email,
   password,
+  nationalId,
   phone: phone.optional(),
   phoneCode: phoneCode.optional(),
   role: z.enum(PARENT_ROLES, 'ROLE_REQUIRED'),
@@ -62,10 +71,17 @@ export type RegisterParentInput = z.infer<typeof registerParentSchema>;
 
 /** US-01 / US-03 */
 export const loginSchema = z.object({
-  email,
+  email: email.optional(),
+  nationalId: optionalNationalId,
   password: z.string().min(1, 'PASSWORD_REQUIRED').max(128),
+}).refine((value) => Boolean(value.email) !== Boolean(value.nationalId), {
+  message: 'LOGIN_IDENTIFIER_REQUIRED',
+  path: ['identifier'],
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const nationalIdSchema = z.object({ nationalId });
+export type NationalIdInput = z.infer<typeof nationalIdSchema>;
 
 /** Forgot password: the reply is the same whether or not the email has an account. */
 export const forgotPasswordSchema = z.object({ email });
@@ -101,6 +117,7 @@ export type LinkTokenInput = z.infer<typeof linkTokenSchema>;
  */
 export const completeSignupSchema = z.object({
   name,
+  nationalId,
   role: z.enum(PARENT_ROLES, 'ROLE_REQUIRED'),
   email: email.optional(),
   locale: z.enum(LOCALES).optional(),

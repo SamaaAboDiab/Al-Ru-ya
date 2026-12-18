@@ -4,6 +4,7 @@ import { BackButton } from '@/components/BackButton';
 import { LanguageChoice } from '@/components/account/LanguageChoice';
 import { PwaSettings } from '@/components/account/PwaSettings';
 import { PhoneSetting } from '@/components/account/PhoneSetting';
+import { NationalIdSetting } from '@/components/account/NationalIdSetting';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
 import { dictionaries } from '@/lib/i18n';
 import { getAuthMethods, getChild, getCurrentUser, getLocale } from '@/lib/server';
@@ -31,6 +32,7 @@ export default async function SettingsPage() {
         <div className="stack">
           <ProfilePhoto locale={locale} user={user} />
           {(methods?.phone || user.phone) && <PhoneSetting locale={locale} phone={user.phone} />}
+          {user.role !== ROLES.CHILD && <NationalIdSetting locale={locale} hasNationalId={user.hasNationalId} />}
 
           <section className="card">
             <LanguageChoice locale={locale} />

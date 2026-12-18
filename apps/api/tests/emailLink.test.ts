@@ -36,7 +36,19 @@ describe('sign in with an emailed link', () => {
     expect((await agent.get('/api/auth/signup')).body.data).toEqual({ email: 'new@example.com', emailVerified: true });
 
     // The proven email wins over anything typed.
-    const done = await agent.post('/api/auth/signup').send({ name: 'Sara', role: 'mother', email: 'other@example.com' });
+    const missingNationalId = await agent.post('/api/auth/signup').send({
+      name: 'Sara',
+      role: 'mother',
+      email: 'other@example.com',
+    });
+    expect(missingNationalId.status).toBe(400);
+    expect(missingNationalId.body.error.fields.nationalId).toBe('NATIONAL_ID_INVALID');
+    const done = await agent.post('/api/auth/signup').send({
+      name: 'Sara',
+      role: 'mother',
+      email: 'other@example.com',
+      nationalId: '٢٩٩٠١٠١١٢٣٤٥٦٧',
+    });
     expect(done.status).toBe(201);
     expect(done.body.data).toMatchObject({ email: 'new@example.com', role: 'mother' });
     expect((await agent.get('/api/auth/me')).body.data.name).toBe('Sara');
@@ -58,7 +70,12 @@ describe('sign in with an emailed link', () => {
   });
 
   it('refuses to finish an account without the proof', async () => {
-    const res = await request(ctx.app).post('/api/auth/signup').send({ name: 'Sara', role: 'mother', email: 'x@example.com' });
+    const res = await request(ctx.app).post('/api/auth/signup').send({
+      name: 'Sara',
+      role: 'mother',
+      email: 'x@example.com',
+      nationalId: '29901011234567',
+    });
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('SIGNUP_EXPIRED');
   });

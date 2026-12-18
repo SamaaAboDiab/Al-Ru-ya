@@ -186,6 +186,16 @@ export async function getAdminDashboard(now = new Date()): Promise<AdminDashboar
   };
 }
 
+export async function searchFamilyIdsByNationalId(nationalIdHash: string): Promise<string[]> {
+  const matchingParents = await UserModel.find({ nationalIdHash }).select('_id').lean();
+  if (matchingParents.length === 0) return [];
+
+  const children = await ChildModel.find({ parents: { $in: matchingParents.map((parent) => parent._id) } })
+    .select('parents')
+    .lean();
+  return [...new Set(children.map((child) => child.parents.map(String).sort().join('_')))];
+}
+
 export async function getAdminFamilyFile(familyId: string, now = new Date()): Promise<AdminFamilyFileDTO> {
   const parentIds = familyId.split('_');
   const childOnlyId = parentIds.length === 2 && parentIds[0] === 'child' ? parentIds[1] : undefined;

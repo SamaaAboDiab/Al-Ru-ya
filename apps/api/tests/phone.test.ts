@@ -43,9 +43,18 @@ describe('sign in with a phone code', () => {
     expect((await agent.get('/api/auth/signup')).body.data).toEqual({ phone: PHONE, emailVerified: false });
 
     // Without a proven email, the person types one.
-    const noEmail = await agent.post('/api/auth/signup').send({ name: 'Ali', role: 'father' });
+    const noEmail = await agent.post('/api/auth/signup').send({
+      name: 'Ali',
+      role: 'father',
+      nationalId: '29901011234567',
+    });
     expect(noEmail.status).toBe(400);
-    const done = await agent.post('/api/auth/signup').send({ name: 'Ali', role: 'father', email: 'ali@example.com' });
+    const done = await agent.post('/api/auth/signup').send({
+      name: 'Ali',
+      role: 'father',
+      email: 'ali@example.com',
+      nationalId: '29901011234567',
+    });
     expect(done.status).toBe(201);
     expect(done.body.data).toMatchObject({ phone: PHONE, email: 'ali@example.com' });
   });

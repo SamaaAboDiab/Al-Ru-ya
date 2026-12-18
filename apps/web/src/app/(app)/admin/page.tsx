@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowUpLeft, Users, UserRound, Baby, CalendarDays, Video, Phone } from 'lucide-react';
-import { dictionaries, formatDate, formatNumber } from '@/lib/i18n';
+import { Users, UserRound, Baby, CalendarDays, Video, Phone } from 'lucide-react';
+import { dictionaries, formatNumber } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
 import { getAdminDashboard, getCurrentUser, getLocale } from '@/lib/server';
+import { AdminFamiliesList } from './AdminFamiliesList';
 
 export default async function AdminDashboardPage() {
   const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
@@ -47,36 +47,7 @@ export default async function AdminDashboardPage() {
       ) : dashboard.families.length === 0 ? (
         <section className="card admin-empty">{t.admin.noFamilies}</section>
       ) : (
-        <ul className="admin-family-grid">
-          {dashboard.families.map((family) => (
-            <li className="card admin-family-card" key={family.id}>
-              <div className="admin-family-card-head">
-                <div>
-                  <h3>{family.parents.map((parent) => parent.name).join(locale === 'ar' ? ' و' : ' & ') || t.admin.fileTitle}</h3>
-                  <p>{t.admin.memberAccounts(formatNumber(family.registeredAccounts, locale), formatNumber(family.totalMembers, locale))}</p>
-                </div>
-                <span className="admin-family-icon"><Users size={20} aria-hidden /></span>
-              </div>
-              <div className="admin-family-meta">
-                <span>{t.admin.childrenLabel}: {family.children.map((child) => child.name).join(locale === 'ar' ? '، ' : ', ')}</span>
-                <span>{t.visits.open}: {formatNumber(family.visits, locale)}</span>
-                <span>{t.admin.metrics.calls}: {formatNumber(family.calls, locale)}</span>
-                {family.pendingInvitations > 0 && (
-                  <span className="chip chip-warning">
-                    {t.admin.pendingInvitations(formatNumber(family.pendingInvitations, locale))}
-                  </span>
-                )}
-                {family.latestVisitAt && (
-                  <span>{t.admin.latestVisit}: {formatDate(family.latestVisitAt.slice(0, 10), locale)}</span>
-                )}
-              </div>
-              <Link href={`/admin/families/${encodeURIComponent(family.id)}`} className="btn btn-secondary admin-family-link">
-                {t.admin.openFile}
-                <ArrowUpLeft size={17} aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <AdminFamiliesList families={dashboard.families} locale={locale} />
       )}
     </main>
   );
