@@ -15,14 +15,19 @@ import { requireAuth } from '../../middlewares/auth';
 import { validateBody } from '../../middlewares/validate';
 import { createAuthController, type AuthDeps } from './auth.controller';
 
-export function authRoutes(config: Config, authLimiter: RequestHandler, deps: AuthDeps) {
+export function authRoutes(
+  config: Config,
+  authLimiter: RequestHandler,
+  deps: AuthDeps,
+  credentialLimiter: RequestHandler = authLimiter,
+) {
   const router = Router();
   const controller = createAuthController(config, deps);
 
   router.get('/methods', controller.methods);
   router.post('/register', authLimiter, validateBody(registerParentSchema), controller.register);
-  router.post('/login', authLimiter, validateBody(loginSchema), controller.login);
-  router.post('/admin-login', authLimiter, validateBody(loginSchema), controller.adminLogin);
+  router.post('/login', authLimiter, credentialLimiter, validateBody(loginSchema), controller.login);
+  router.post('/admin-login', authLimiter, credentialLimiter, validateBody(loginSchema), controller.adminLogin);
 
   // Passwordless: an emailed link, then (for newcomers) one last step to create the account.
   router.post('/email-link', authLimiter, validateBody(emailLinkSchema), controller.emailLink);
@@ -39,6 +44,7 @@ export function authRoutes(config: Config, authLimiter: RequestHandler, deps: Au
   router.post('/forgot-password', authLimiter, validateBody(forgotPasswordSchema), controller.forgotPassword);
   router.post('/reset-password', authLimiter, validateBody(resetPasswordSchema), controller.resetPassword);
   router.post('/logout', controller.logout);
+  router.post('/logout-all', requireAuth(config.JWT_SECRET), controller.logoutAll);
   router.get('/me', requireAuth(config.JWT_SECRET), controller.me);
 
   return router;

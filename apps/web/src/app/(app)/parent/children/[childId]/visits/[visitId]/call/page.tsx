@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+﻿import { notFound, redirect } from 'next/navigation';
 import { ROLES } from '@ruya/shared';
 import { Forbidden } from '@/components/Forbidden';
 import { VideoCallSession } from '@/components/visits/VideoCallSession';
@@ -27,7 +27,7 @@ export default async function ParentVideoCallPage({ params, searchParams }: Prop
       locale={locale}
       visit={visit}
       childId={childId}
-      roomName={callRoom.roomName}
+      room={callRoom}
       displayName={user.name}
       backHref={`/parent/children/${childId}/visits/${visit.id}`}
       callType={query.type === 'audio' ? 'audio' : 'video'}

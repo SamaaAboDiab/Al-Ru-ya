@@ -18,6 +18,9 @@ const childSchema = new Schema(
     /** YYYY-MM-DD, kept as a string so the date never shifts with time zones. */
     birthDate: { type: String, required: true },
     gender: { type: String, enum: ['male', 'female'] },
+    /** Egyptian national ID, 14 digits. Birth date, gender and governorate are read from it. */
+    nationalId: { type: String, unique: true, sparse: true },
+    governorateCode: { type: String },
     /** Parents linked to this child. Every child-scoped request is checked against this list. */
     parents: { type: [{ type: Schema.Types.ObjectId, ref: 'User' }], default: [], index: true },
     /** The child's own login, created only from age 10 (US-02). */

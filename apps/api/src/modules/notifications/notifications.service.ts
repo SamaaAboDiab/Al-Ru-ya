@@ -1,10 +1,11 @@
-import { isValidObjectId, type Types } from 'mongoose';
+﻿import { isValidObjectId, type Types } from 'mongoose';
 import type { CancelReason, NotificationDTO, NotificationListDTO, NotificationType, Role } from '@ruya/shared';
 import type { Config } from '../../config';
 import type { Logger } from '../../utils/logger';
 import { NotificationModel, type Notification } from '../../models/Notification';
 import type { AuthUser } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
+import { enqueue, outboxRuntime } from '../../utils/outbox';
 import { sendVisitPush } from './webPush.service';
 
 const PAGE_SIZE = 30;
@@ -48,7 +49,11 @@ export async function notifyVisit(
       ...(reason ? { reason } : {}),
     })),
   );
-  if (delivery) {
+  if (delivery && outboxRuntime.handlers) {
+    // Durable: written first, sent now if it can be done quickly, retried later if not.
+    await enqueue('push', { recipients: [...recipients], type });
+    await outboxRuntime.settle(2500);
+  } else if (delivery) {
     void sendVisitPush(
       [...recipients],
       { type },

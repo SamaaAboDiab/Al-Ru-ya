@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { linkedFamily, useTestApp } from './helpers';
 
 const ctx = useTestApp();
@@ -76,16 +76,16 @@ describe('US-14 the child talks to each parent separately', () => {
 });
 
 describe('US-15 parents send encouragement', () => {
-  it('lands only in that parent’s conversation with the child', async () => {
+  it('lands only in that parentâ€™s conversation with the child', async () => {
     const f = await family();
-    const sent = await f.mother.post(msgs(f.childId, f.motherId)).send({ body: 'Proud of you ❤️' });
+    const sent = await f.mother.post(msgs(f.childId, f.motherId)).send({ body: 'Proud of you â¤ï¸' });
     expect(sent.status).toBe(201);
     expect(sent.body.data).toMatchObject({ senderRole: 'mother', fromMe: true, read: false });
 
     const kidList = (await f.kid.get(`/api/children/${f.childId}/conversations`)).body.data;
     const mom = kidList.find((c: { parent: { role: string } }) => c.parent.role === 'mother');
     const dad = kidList.find((c: { parent: { role: string } }) => c.parent.role === 'father');
-    expect(mom).toMatchObject({ unread: 1, lastMessage: { body: 'Proud of you ❤️', fromMe: false } });
+    expect(mom).toMatchObject({ unread: 1, lastMessage: { body: 'Proud of you â¤ï¸', fromMe: false } });
     expect(dad.lastMessage).toBeUndefined();
 
     expect((await f.father.get(msgs(f.childId, f.motherId))).status).toBe(404);
@@ -102,5 +102,21 @@ describe('US-15 parents send encouragement', () => {
 
     const older = (await f.kid.get(`${msgs(f.childId, f.motherId)}?before=${latest[0].id}`)).body.data;
     expect(older.map((m: { body: string }) => m.body)).toEqual(['m0', 'm1', 'm2', 'm3', 'm4']);
+  });
+});
+
+describe('polling with the after cursor', () => {
+  it('returns only newer messages, oldest first, and respects who may read the conversation', async () => {
+    const f = await family('poll');
+    const first = (await f.kid.post(msgs(f.childId, f.motherId)).send({ body: 'one' })).body.data;
+    await f.kid.post(msgs(f.childId, f.motherId)).send({ body: 'two' });
+    await f.mother.post(msgs(f.childId, f.motherId)).send({ body: 'three' });
+
+    const url = msgs(f.childId, f.motherId);
+    const newer = (await f.mother.get(`${url}?after=${first.id}`)).body.data;
+    expect(newer.map((m: { body: string }) => m.body)).toEqual(['two', 'three']);
+    expect((await f.mother.get(`${url}?after=${newer[1].id}`)).body.data).toEqual([]);
+    // Someone outside the pair still gets nothing.
+    expect((await f.father.get(`${url}?after=${first.id}`)).status).toBe(404);
   });
 });

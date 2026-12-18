@@ -3,5 +3,8 @@ export * from './errors';
 export * from './age';
 export * from './dates';
 export * from './phone';
+export * from './governorates';
+export * from './nationalId';
+export * from './fullName';
 export * from './schemas';
 export * from './types';

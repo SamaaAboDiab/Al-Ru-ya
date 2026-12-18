@@ -41,19 +41,19 @@ describe('US-09 the child logs a visit', () => {
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({
       status: 'pending',
-      parent: { name: 'Ali', role: 'father' },
+      parent: { name: 'علي أحمد محمد حسن', role: 'father' },
       location: 'Library entrance',
       handoffs: [],
       canEdit: true,
     });
-    expect(res.body.data.history).toEqual([expect.objectContaining({ action: 'created', byName: 'Yassin', byRole: 'child' })]);
+    expect(res.body.data.history).toEqual([expect.objectContaining({ action: 'created', byName: 'ياسين أحمد محمد علي', byRole: 'child' })]);
 
     for (const parent of [f.mother, f.father]) {
       const list = (await parent.get(url(f.childId))).body.data;
       expect(list).toHaveLength(1);
       expect(list[0].status).toBe('pending');
       const n = await notificationsOf(parent);
-      expect(n.items[0]).toMatchObject({ type: 'visit_logged', visitId: res.body.data.id, actorName: 'Yassin' });
+      expect(n.items[0]).toMatchObject({ type: 'visit_logged', visitId: res.body.data.id, actorName: 'ياسين أحمد محمد علي' });
       expect(n.unread).toBe(1);
     }
     // The child acted, so the child isn't notified.
@@ -113,11 +113,11 @@ describe('US-10 the parent confirms the child is with them', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe('confirmed');
     const confirmed = res.body.data.history.at(-1);
-    expect(confirmed).toMatchObject({ action: 'confirmed', byName: 'Ali', byRole: 'father' });
+    expect(confirmed).toMatchObject({ action: 'confirmed', byName: 'علي أحمد محمد حسن', byRole: 'father' });
     expect(Date.parse(confirmed.at)).not.toBeNaN();
 
     expect((await f.mother.get(url(f.childId, `/${id}`))).body.data.status).toBe('confirmed');
-    expect((await notificationsOf(f.mother)).items[0]).toMatchObject({ type: 'visit_confirmed', actorName: 'Ali' });
+    expect((await notificationsOf(f.mother)).items[0]).toMatchObject({ type: 'visit_confirmed', actorName: 'علي أحمد محمد حسن' });
     expect((await notificationsOf(f.kid)).items[0]).toMatchObject({ type: 'visit_confirmed' });
   });
 
@@ -181,7 +181,7 @@ describe('visit handoffs', () => {
     expect(pickup.body.data).toMatchObject({
       canRecordPickup: false,
       canRecordDropoff: true,
-      handoffs: [{ action: 'picked_up', byName: 'Mona', byRole: 'mother', note: 'Met at the school gate' }],
+      handoffs: [{ action: 'picked_up', byName: 'منى أحمد محمد علي', byRole: 'mother', note: 'Met at the school gate' }],
     });
     expect(Date.parse(pickup.body.data.handoffs[0].at)).not.toBeNaN();
     expect((await f.father.get(url(f.childId, `/${id}`))).body.data.handoffs).toEqual(pickup.body.data.handoffs);
@@ -213,8 +213,8 @@ describe('visit handoffs', () => {
       canRecordPickup: false,
       canRecordDropoff: false,
       handoffs: [
-        { action: 'picked_up', byName: 'Mona' },
-        { action: 'dropped_off', byName: 'Ali', note: 'Returned before 6pm' },
+        { action: 'picked_up', byName: 'منى أحمد محمد علي' },
+        { action: 'dropped_off', byName: 'علي أحمد محمد حسن', note: 'Returned before 6pm' },
       ],
     });
     expect((await f.kid.get(url(f.childId, `/${id}`))).body.data.handoffs).toHaveLength(2);
@@ -268,11 +268,11 @@ describe('US-11 "I can\'t visit"', () => {
       cancelReason: { code: 'sick', note: 'Fever since morning' },
       canCancel: false,
     });
-    expect(res.body.data.history.at(-1)).toMatchObject({ action: 'cancelled', byName: 'Ali' });
+    expect(res.body.data.history.at(-1)).toMatchObject({ action: 'cancelled', byName: 'علي أحمد محمد حسن' });
 
     for (const agent of [f.mother, f.kid]) {
       const n = (await notificationsOf(agent)).items[0];
-      expect(n).toMatchObject({ type: 'visit_cancelled', actorName: 'Ali', reason: { code: 'sick', note: 'Fever since morning' } });
+      expect(n).toMatchObject({ type: 'visit_cancelled', actorName: 'علي أحمد محمد حسن', reason: { code: 'sick', note: 'Fever since morning' } });
     }
     // Still listed: the log keeps cancelled visits.
     expect((await f.mother.get(url(f.childId))).body.data[0].status).toBe('cancelled');
@@ -284,7 +284,7 @@ describe('US-11 "I can\'t visit"', () => {
       .post(url(f.childId, '/cant-visit'))
       .send({ date: addDays(today(), 2), startTime: '15:00', note: 'Stuck at work' });
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ status: 'cancelled', parent: { name: 'Mona' }, cancelReason: { note: 'Stuck at work' } });
+    expect(res.body.data).toMatchObject({ status: 'cancelled', parent: { name: 'منى أحمد محمد علي' }, cancelReason: { note: 'Stuck at work' } });
     expect((await notificationsOf(f.father)).items[0].type).toBe('visit_cancelled');
     expect((await notificationsOf(f.kid)).items[0].type).toBe('visit_cancelled');
   });

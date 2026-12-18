@@ -1,4 +1,4 @@
-import { isValidObjectId } from 'mongoose';
+﻿import { isValidObjectId, Types } from 'mongoose';
 import {
   MESSAGES_PAGE_SIZE,
   ROLES,
@@ -44,21 +44,24 @@ export async function listConversations(user: AuthUser, childId: string): Promis
   const child = await findAccessibleChild(user, childId);
   const parentIds = user.role === ROLES.CHILD ? child.parents.map(String) : [user.id];
 
-  // Names and per-conversation stats only depend on the child, so fetch them together.
-  const [parents, stats] = await Promise.all([
+  // Two queries however many parents there are: the people, and one grouped read of every pair's
+  // newest message and unread count (instead of two queries per parent).
+  const me = new Types.ObjectId(user.id);
+  const [parents, grouped] = await Promise.all([
     UserModel.find({ _id: { $in: parentIds } }).select('name role photoAt').lean(),
-    Promise.all(
-      parentIds.map(async (parentId) => {
-        const pair = { child: child._id, parent: parentId };
-        const [last, unread] = await Promise.all([
-          MessageModel.findOne(pair).sort({ _id: -1 }).lean(),
-          MessageModel.countDocuments({ ...pair, sender: { $ne: user.id }, readAt: { $exists: false } }),
-        ]);
-        return [parentId, { last, unread }] as const;
-      }),
-    ),
+    MessageModel.aggregate<{ _id: Types.ObjectId; last: Message & { createdAt: Date }; unread: number }>([
+      { $match: { child: child._id, parent: { $in: parentIds.map((id) => new Types.ObjectId(id)) } } },
+      { $sort: { _id: -1 } },
+      {
+        $group: {
+          _id: '$parent',
+          last: { $first: '$$ROOT' },
+          unread: { $sum: { $cond: [{ $and: [{ $ne: ['$sender', me] }, { $not: ['$readAt'] }] }, 1, 0] } },
+        },
+      },
+    ]),
   ]);
-  const statsByParent = new Map(stats);
+  const statsByParent = new Map(grouped.map((row) => [String(row._id), { last: row.last, unread: row.unread }]));
 
   return parents.map((p) => {
     const { last, unread } = statsByParent.get(String(p._id)) ?? { last: null, unread: 0 };
@@ -76,8 +79,22 @@ export async function listConversations(user: AuthUser, childId: string): Promis
  * Newest page, returned oldest-first for display. `before` is a message id: ids grow in
  * creation order and are unique, so paging never skips messages sent in the same millisecond.
  */
-export async function listMessages(user: AuthUser, childId: string, parentId: string, before?: string) {
+export async function listMessages(
+  user: AuthUser,
+  childId: string,
+  parentId: string,
+  before?: string,
+  after?: string,
+) {
   const { child } = await openConversation(user, childId, parentId);
+  // fter is for polling: only what is newer than the last message the browser has, oldest first.
+  if (after && isValidObjectId(after)) {
+    const newer = await MessageModel.find({ child: child._id, parent: parentId, _id: { $gt: after } })
+      .sort({ _id: 1 })
+      .limit(MESSAGES_PAGE_SIZE)
+      .lean();
+    return newer.map((m) => toDTO(m, user));
+  }
   const page = await MessageModel.find({
     child: child._id,
     parent: parentId,

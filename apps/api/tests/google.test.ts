@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { UserModel } from '../src/models/User';
-import { registerParent, useTestApp } from './helpers';
+import { registerParent, signupBody, useTestApp } from './helpers';
 
 const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 const ctx = useTestApp({ GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: 'test-secret' });
@@ -55,7 +55,7 @@ describe('sign in with Google', () => {
       emailVerified: true,
     });
 
-    expect((await agent.post('/api/auth/signup').send({ name: 'Sara', role: 'mother' })).status).toBe(201);
+    expect((await agent.post('/api/auth/signup').send(signupBody('mother'))).status).toBe(201);
 
     // Next time, the Google account alone signs her in.
     googleReturns({ sub: 'g-123', email: 'sara@gmail.com' });

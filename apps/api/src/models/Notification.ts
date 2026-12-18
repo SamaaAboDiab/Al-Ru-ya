@@ -1,4 +1,4 @@
-import { Schema, model, type InferSchemaType } from 'mongoose';
+﻿import { Schema, model, type InferSchemaType } from 'mongoose';
 import { CANCEL_REASONS, NOTIFICATION_TYPES, ROLES } from '@ruya/shared';
 
 /** US-12: one in-app notification for one recipient. Text is built by the client from these fields. */
@@ -25,6 +25,8 @@ const notificationSchema = new Schema(
 );
 
 notificationSchema.index({ recipient: 1, createdAt: -1 });
+// Retention: in-app notifications are only useful for a while; the visit log is the lasting record.
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 
 export type Notification = InferSchemaType<typeof notificationSchema>;
 export const NotificationModel = model('Notification', notificationSchema);

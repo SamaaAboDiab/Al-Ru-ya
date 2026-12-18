@@ -45,7 +45,13 @@ export function visitRoutes(config: Config, logger: Logger) {
   router.get('/', controller.list);
   router.post('/', childOnly, validateBody(visitSchema), create);
   router.post('/cant-visit', parentsOnly, validateBody(cantVisitSchema), cantVisit);
-  router.get('/:visitId/call-room', requireRole(...PARENT_ROLES, ROLES.CHILD), controller.getCallRoom);
+  router.get(
+    '/:visitId/call-room',
+    requireRole(...PARENT_ROLES, ROLES.CHILD),
+    (req: Parameters<RequestHandler<VisitParams>>[0], res, next) => {
+      void controller.getCallRoom(req, res, config).catch(next);
+    },
+  );
   router.get('/:visitId', controller.getOne);
   router.put('/:visitId', childOnly, validateBody(visitSchema), controller.update);
   router.post('/:visitId/handoffs', parentsOnly, validateBody(visitHandoffSchema), controller.recordHandoff);

@@ -6,11 +6,12 @@ import { loadConfig } from '../src/config';
 import { createApp } from '../src/app';
 import { createLogger } from '../src/utils/logger';
 import type { MailMessage } from '../src/utils/mailer';
+import type { BlobStore } from '../src/utils/blobStore';
 
 let mongo: MongoMemoryServer;
 
 /** `env` adds settings, e.g. Google credentials, on top of the test defaults. */
-export function useTestApp(env: Record<string, string> = {}) {
+export function useTestApp(env: Record<string, string> = {}, blobs: BlobStore | null = null) {
   const ctx = { mails: [] } as unknown as { app: ReturnType<typeof createApp>; mails: MailMessage[] };
 
   beforeAll(async () => {
@@ -23,11 +24,17 @@ export function useTestApp(env: Record<string, string> = {}) {
       JWT_SECRET: 'test-secret-that-is-long-enough-for-validation',
       ...env,
     });
-    ctx.app = createApp(config, createLogger('silent', false), {
-      send: async (message) => {
-        ctx.mails.push(message);
+    ctx.app = createApp(
+      config,
+      createLogger('silent', false),
+      {
+        send: async (message) => {
+          ctx.mails.push(message);
+        },
       },
-    });
+      undefined,
+      blobs,
+    );
   });
 
   afterEach(async () => {
@@ -53,16 +60,49 @@ export function birthDateForAge(years: number, offsetDays = 0) {
   return d.toISOString().slice(0, 10);
 }
 
+let serial = 0;
+
+/** A national ID that reads as valid, unique per call. `birthDate` is YYYY-MM-DD. */
+export function nationalIdFor(birthDate: string, gender: 'male' | 'female' = 'male', governorate = '01') {
+  serial = (serial + 1) % 1000;
+  const [year, month, day] = birthDate.split('-');
+  const century = Number(year) >= 2000 ? '3' : '2';
+  const genderDigit = gender === 'male' ? '1' : '2';
+  return `${century}${year.slice(2)}${month}${day}${governorate}${String(serial).padStart(3, '0')}${genderDigit}1`;
+}
+
+/** The body for POST /api/auth/signup (the last step for link, Google and phone sign-ups). */
+export function signupBody(role: 'mother' | 'father' = 'mother', extra: Record<string, unknown> = {}) {
+  return {
+    name: role === 'mother' ? 'سارة أحمد محمد علي' : 'علي أحمد محمد حسن',
+    role,
+    nationalId: nationalIdFor('1992-02-02', role === 'father' ? 'male' : 'female'),
+    primaryPhone: '01001234567',
+    ...extra,
+  };
+}
+
+export const FOUR_PART_NAME ='ياسين أحمد محمد علي';
+
+/** The body for POST /api/children: a four-part name and a national ID for a child of this age. */
+export function childPayload(age: number, offsetDays = 0, overrides: Record<string, unknown> = {}) {
+  return {
+    name: FOUR_PART_NAME,
+    nationalId: nationalIdFor(birthDateForAge(age, offsetDays)),
+    ...overrides,
+  };
+}
+
 /** Mother + father (linked by invitation) + a 12-year-old child with a login. */
 export async function linkedFamily(app: ReturnType<typeof createApp>, tag = '') {
-  const { agent: mother, res: m } = await registerParent(app, { name: 'Mona', email: `mona${tag}@example.com` });
-  const created = await mother.post('/api/children').send({ name: 'Yassin', birthDate: birthDateForAge(12) });
+  const { agent: mother, res: m } = await registerParent(app, { name: 'منى أحمد محمد علي', email: `mona${tag}@example.com` });
+  const created = await mother.post('/api/children').send(childPayload(12));
   const childId = created.body.data.id as string;
 
   const invite = await mother.post(`/api/children/${childId}/invitations`).send({ email: `ali${tag}@example.com` });
   const token = invite.body.data.inviteUrl.split('/invite/')[1];
   const { agent: father, res: f } = await registerParent(app, {
-    name: 'Ali',
+    name: 'علي أحمد محمد حسن',
     email: `ali${tag}@example.com`,
     role: 'father',
   });
@@ -77,14 +117,26 @@ export async function linkedFamily(app: ReturnType<typeof createApp>, tag = '') 
 
 export async function registerParent(
   app: ReturnType<typeof createApp>,
-  overrides: Partial<{ name: string; email: string; password: string; role: string }> = {},
+  overrides: Partial<{
+    name: string;
+    email: string;
+    password: string;
+    role: string;
+    nationalId: string;
+    primaryPhone: string;
+    secondaryPhone: string;
+    residence: { governorate: string; address: string };
+  }> = {},
 ) {
   const agent = request.agent(app);
+  const role = overrides.role ?? 'mother';
   const res = await agent.post('/api/auth/register').send({
-    name: 'Mona',
+    name: 'منى أحمد محمد علي',
     email: 'mona@example.com',
     password: 'password123',
-    role: 'mother',
+    role,
+    nationalId: nationalIdFor('1990-01-01', role === 'father' ? 'male' : 'female'),
+    primaryPhone: '01001234567',
     ...overrides,
   });
   return { agent, res };

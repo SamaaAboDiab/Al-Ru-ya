@@ -1,10 +1,11 @@
-import { redirect } from 'next/navigation';
+﻿import { redirect } from 'next/navigation';
 import { ROLES } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
 import { LanguageChoice } from '@/components/account/LanguageChoice';
 import { PwaSettings } from '@/components/account/PwaSettings';
 import { PhoneSetting } from '@/components/account/PhoneSetting';
 import { ProfilePhoto } from '@/components/account/ProfilePhoto';
+import { AccountSecurity } from '@/components/account/AccountSecurity';
 import { dictionaries } from '@/lib/i18n';
 import { getAuthMethods, getChild, getCurrentUser, getLocale } from '@/lib/server';
 
@@ -37,6 +38,8 @@ export default async function SettingsPage() {
           </section>
 
           <PwaSettings locale={locale} />
+
+          <AccountSecurity locale={locale} hasPassword={Boolean(user.hasPassword)} canDelete={user.role !== ROLES.CHILD} />
 
           <section className="card">
             <h2 className="section-title">{a.details}</h2>

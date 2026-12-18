@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -11,12 +11,31 @@ const envSchema = z.object({
   ).pipe(z.array(z.string().regex(/^[a-f\d]{24}$/, 'ADMIN_USER_IDS must contain MongoDB user IDs'))),
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /**
+   * How many reverse proxies sit in front of the API, so `req.ip` is the real visitor.
+   * Production default is 2: the web app's /api rewrite, then the platform edge.
+   * Without this every visitor shares one rate-limit bucket (the proxy's address).
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
+  /** Lets tests exercise the real rate limits instead of the relaxed test ones. */
+  RATE_LIMIT_IN_TEST: z.stringbool().default(false),
+  // Jitsi as a Service (8x8): private video rooms joined only with a short-lived signed token.
+  JAAS_APP_ID: z.string().min(1).optional(),
+  JAAS_KEY_ID: z.string().min(1).optional(),
+  /** RSA private key (PEM) of the JaaS API key; "\n" sequences are accepted for single-line env vars. */
+  JAAS_PRIVATE_KEY: z.string().min(1).optional(),
+  /** Shared secret that authenticates JaaS webhook calls (sent as ?token= or a Bearer header). */
+  JAAS_WEBHOOK_SECRET: z.string().min(16).optional(),
+  /** Bearer secret for the scheduled call that retries unsent emails, texts and pushes. */
+  CRON_SECRET: z.string().min(16).optional(),
+  /** Vercel Blob read/write token; without it profile photos stay in MongoDB (dev only). */
+  BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
   // Email over SMTP (Gmail, Brevo, Resend, SendGrid...). Without SMTP_HOST, emails are only logged.
   SMTP_HOST: z.string().min(1).optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().min(1).optional(),
   SMTP_PASS: z.string().min(1).optional(),
-  MAIL_FROM: z.string().min(1).default('الرؤية <no-reply@localhost>'),
+  MAIL_FROM: z.string().min(1).default('Ø§Ù„Ø±Ø¤ÙŠØ© <no-reply@localhost>'),
   // "Sign in with Google" appears only when both are set (Google Cloud console, OAuth client).
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
@@ -35,6 +54,14 @@ const envSchema = z.object({
       code: 'custom',
       path: ['VAPID_PUBLIC_KEY'],
       message: 'Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT together',
+    });
+  }
+  const jaas = [env.JAAS_APP_ID, env.JAAS_KEY_ID, env.JAAS_PRIVATE_KEY];
+  if (jaas.some(Boolean) && !jaas.every(Boolean)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['JAAS_APP_ID'],
+      message: 'Set JAAS_APP_ID, JAAS_KEY_ID and JAAS_PRIVATE_KEY together',
     });
   }
   if (env.VAPID_SUBJECT && !/^(mailto:.+|https:\/\/.+)$/i.test(env.VAPID_SUBJECT)) {

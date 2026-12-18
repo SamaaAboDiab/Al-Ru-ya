@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { AdminAccessModel } from '../src/models/AdminAccess';
 import { UserModel } from '../src/models/User';
 import { hashPassword } from '../src/modules/auth/auth.service';
 import { linkedFamily, useTestApp } from './helpers';
@@ -100,6 +101,31 @@ describe('admin dashboard', () => {
       type: 'audio',
     });
     expect(file.body.data.calls[0].endedAt).toBeDefined();
+  });
+
+  it('writes down every look at family data and pages the family list', async () => {
+    await linkedFamily(ctx.app, 'one');
+    await linkedFamily(ctx.app, 'two');
+    const agent = await createAdminAgent();
+
+    const firstPage = await agent.get('/api/admin/dashboard?page=1&limit=1');
+    expect(firstPage.body.data.families).toHaveLength(1);
+    expect(firstPage.body.data.pagination).toEqual({ page: 1, limit: 1, total: 2, pages: 2 });
+    const secondPage = await agent.get('/api/admin/dashboard?page=2&limit=1');
+    expect(secondPage.body.data.families).toHaveLength(1);
+    expect(secondPage.body.data.families[0].id).not.toBe(firstPage.body.data.families[0].id);
+    expect(firstPage.body.data.metrics.families).toBe(2);
+
+    await agent.get(`/api/admin/families/${firstPage.body.data.families[0].id}`);
+    const log = await AdminAccessModel.find().sort({ at: 1 }).lean();
+    expect(log.map((entry) => entry.action)).toEqual(['dashboard', 'dashboard', 'family']);
+    expect(log[2].target).toBe(firstPage.body.data.families[0].id);
+    expect(String(log[0].admin)).toBe(ADMIN_ID);
+
+    // Someone who is not an admin leaves no trace and sees nothing.
+    const before = await AdminAccessModel.countDocuments();
+    await request(ctx.app).get('/api/admin/dashboard');
+    expect(await AdminAccessModel.countDocuments()).toBe(before);
   });
 
   it('does not disclose files for malformed or unknown family ids', async () => {

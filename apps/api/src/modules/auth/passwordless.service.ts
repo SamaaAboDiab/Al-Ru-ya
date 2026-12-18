@@ -12,7 +12,7 @@ import type { SignupDraft } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
 import type { Logger } from '../../utils/logger';
 import type { Mailer } from '../../utils/mailer';
-import { assertEmailFree, toUserDTO } from './auth.service';
+import { assertEmailFree, assertNationalIdFree, identityFromNationalId, toUserDTO } from './auth.service';
 
 export interface PasswordlessDeps {
   mailer: Mailer;
@@ -95,11 +95,16 @@ export async function completeSignup(draft: SignupDraft, input: CompleteSignupIn
     throw new AppError(400, ERROR_CODES.VALIDATION_FAILED, 'Email is required', { email: 'EMAIL_INVALID' });
   }
   await assertEmailFree(email);
+  await assertNationalIdFree(input.nationalId);
   const user = await UserModel.create({
     name: input.name,
     email,
     role: input.role,
     locale: input.locale,
+    ...identityFromNationalId(input.nationalId),
+    primaryPhone: input.primaryPhone,
+    ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
+    ...(input.residence ? { residence: input.residence } : {}),
     ...(draft.phone ? { phone: draft.phone } : {}),
     ...(draft.googleId ? { googleId: draft.googleId } : {}),
   });

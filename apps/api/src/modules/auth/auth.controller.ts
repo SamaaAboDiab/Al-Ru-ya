@@ -1,4 +1,4 @@
-import type { CookieOptions, Request, Response } from 'express';
+﻿import type { CookieOptions, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import {
   ERROR_CODES,
@@ -13,11 +13,14 @@ import type { Config } from '../../config';
 import {
   AUTH_COOKIE,
   SIGNUP_COOKIE,
+  currentTokenVersion,
   readSignupDraft,
+  revokeSessions,
   signSignupDraft,
   signToken,
   type SignupDraft,
 } from '../../middlewares/auth';
+import { UserModel } from '../../models/User';
 import { AppError } from '../../utils/AppError';
 import type { Logger } from '../../utils/logger';
 import type { Mailer } from '../../utils/mailer';
@@ -62,12 +65,12 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       : null;
   const toWeb = (path: string) => `${deps.webOrigin}${path}`;
 
-  function startSession(res: Response, user: UserDTO) {
+  async function startSession(res: Response, user: UserDTO) {
     const token = signToken({
       id: user.id,
       role: user.role,
       ...(config.ADMIN_USER_IDS.includes(user.id) ? { adminUserId: user.id } : {}),
-    }, config.JWT_SECRET, config.JWT_EXPIRES_IN_DAYS);
+    }, config.JWT_SECRET, config.JWT_EXPIRES_IN_DAYS, await currentTokenVersion(user.id));
     res.cookie(AUTH_COOKIE, token, {
       ...cookieOptions,
       maxAge: config.JWT_EXPIRES_IN_DAYS * 24 * 60 * 60 * 1000,
@@ -88,10 +91,10 @@ export function createAuthController(config: Config, deps: AuthDeps) {
   }
 
   /** Signs in a known user, or keeps a newcomer's proof for the last signup step. */
-  function finishSignIn(res: Response, outcome: passwordless.SignInOutcome) {
+  async function finishSignIn(res: Response, outcome: passwordless.SignInOutcome) {
     if ('user' in outcome) {
       res.clearCookie(SIGNUP_COOKIE, cookieOptions);
-      startSession(res, outcome.user);
+      await startSession(res, outcome.user);
       ok<SignInResultDTO>(res, { status: 'signed-in', user: outcome.user });
     } else {
       keepDraft(res, outcome.draft);
@@ -148,7 +151,7 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       const next = safeNext(trip.next);
       if ('user' in outcome) {
         res.clearCookie(SIGNUP_COOKIE, cookieOptions);
-        startSession(res, outcome.user);
+        await startSession(res, outcome.user);
         return res.redirect(toWeb(next ?? (outcome.user.role === ROLES.CHILD ? '/child' : '/parent')));
       }
       keepDraft(res, outcome.draft);
@@ -161,13 +164,13 @@ export function createAuthController(config: Config, deps: AuthDeps) {
         await phoneService.verifyRegistrationPhone(req.body.phone, req.body.phoneCode, config.JWT_SECRET);
       }
       const user = await authService.registerParent(req.body);
-      startSession(res, user);
+      await startSession(res, user);
       ok(res, user, 201);
     },
 
     async login(req: Request, res: Response) {
       const user = await authService.login(req.body);
-      startSession(res, user);
+      await startSession(res, user);
       ok(res, user);
     },
 
@@ -176,7 +179,7 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       if (!config.ADMIN_USER_IDS.includes(user.id)) {
         throw new AppError(403, ERROR_CODES.ADMIN_REQUIRED, 'This account is not an administrator');
       }
-      startSession(res, user);
+      await startSession(res, user);
       ok(res, user);
     },
 
@@ -186,7 +189,7 @@ export function createAuthController(config: Config, deps: AuthDeps) {
     },
 
     async verifyEmailLink(req: Request, res: Response) {
-      finishSignIn(res, await passwordless.verifyEmailLink(req.body.token, config.JWT_SECRET));
+      await finishSignIn(res, await passwordless.verifyEmailLink(req.body.token, config.JWT_SECRET));
     },
 
     async phoneSend(req: Request, res: Response) {
@@ -195,7 +198,7 @@ export function createAuthController(config: Config, deps: AuthDeps) {
     },
 
     async phoneVerify(req: Request, res: Response) {
-      finishSignIn(res, await phoneService.verifyCode(req.body.phone, req.body.code, config.JWT_SECRET));
+      await finishSignIn(res, await phoneService.verifyCode(req.body.phone, req.body.code, config.JWT_SECRET));
     },
 
     async phoneLink(req: Request, res: Response) {
@@ -214,7 +217,7 @@ export function createAuthController(config: Config, deps: AuthDeps) {
     async completeSignup(req: Request, res: Response) {
       const user = await passwordless.completeSignup(draftOf(req), req.body);
       res.clearCookie(SIGNUP_COOKIE, cookieOptions);
-      startSession(res, user);
+      await startSession(res, user);
       ok(res, user, 201);
     },
 
@@ -233,12 +236,20 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       res.status(204).end();
     },
 
+    /** Signs this account out on every device, this one included. */
+    async logoutAll(req: Request, res: Response) {
+      await revokeSessions(req.user!.id);
+      res.clearCookie(AUTH_COOKIE, cookieOptions);
+      res.status(204).end();
+    },
+
     async me(req: Request, res: Response) {
       const user = await authService.getUser(req.user!.id);
       const isAdmin = Boolean(
         req.user!.adminUserId === req.user!.id && config.ADMIN_USER_IDS.includes(req.user!.id),
       );
-      ok(res, { ...user, ...(isAdmin ? { isAdmin: true } : {}) });
+      const hasPassword = Boolean(await UserModel.exists({ _id: req.user!.id, passwordHash: { $exists: true } }));
+      ok(res, { ...user, hasPassword, ...(isAdmin ? { isAdmin: true } : {}) });
     },
   };
 }

@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Locale } from '@ruya/shared';
+import type { CallRoomDTO, Locale } from '@ruya/shared';
 import { dictionaries } from '@/lib/i18n';
 import { apiPost, apiPostKeepalive } from '@/lib/client';
 
 type JitsiOptions = {
   roomName: string;
+  jwt?: string;
   width: string;
   height: string;
   parentNode: HTMLElement;
@@ -35,9 +36,9 @@ declare global {
   }
 }
 
-export function JitsiRoom({ locale, roomName, displayName, callType, childId, visitId }: {
+export function JitsiRoom({ locale, room, displayName, callType, childId, visitId }: {
   locale: Locale;
-  roomName: string;
+  room: CallRoomDTO;
   displayName: string;
   callType: 'audio' | 'video';
   childId: string;
@@ -59,7 +60,10 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
     let endRequested = false;
     let endSent = false;
     const sessionsPath = `/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}/call-sessions`;
+    // With the provider's webhook the server keeps the call log; the browser must not add a second, forgeable one.
+    const logInBrowser = !room.serverLogged;
     const endSession = () => {
+      if (!logInBrowser) return;
       endRequested = true;
       if (!sessionId || endSent) return;
       endSent = true;
@@ -69,6 +73,7 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
       });
     };
     const startSession = () => {
+      if (!logInBrowser) return;
       if (endSent) {
         sessionId = undefined;
         startRequest = undefined;
@@ -89,7 +94,9 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
     const loadTimeout = window.setTimeout(() => {
       if (!disposed) setStatus('error');
     }, 15000);
-    let script = document.querySelector<HTMLScriptElement>('script[data-ruya-jitsi]');
+    let script = Array.from(document.querySelectorAll<HTMLScriptElement>('script[data-ruya-jitsi]')).find(
+      (candidate) => candidate.dataset.ruyaJitsi === room.scriptSrc,
+    ) ?? null;
     const onLoad = () => {
       if (disposed) return;
       if (!window.JitsiMeetExternalAPI) {
@@ -98,8 +105,9 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
       }
       window.clearTimeout(loadTimeout);
       node.replaceChildren();
-      api = new window.JitsiMeetExternalAPI('meet.jit.si', {
-        roomName,
+      api = new window.JitsiMeetExternalAPI(room.domain, {
+        roomName: room.roomName,
+        ...(room.jwt ? { jwt: room.jwt } : {}),
         width: '100%',
         height: '100%',
         parentNode: node,
@@ -133,9 +141,9 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
       let created = false;
       if (!script) {
         script = document.createElement('script');
-        script.src = 'https://meet.jit.si/external_api.js';
+        script.src = room.scriptSrc;
         script.async = true;
-        script.dataset.ruyaJitsi = 'true';
+        script.dataset.ruyaJitsi = room.scriptSrc;
         created = true;
       }
       script.addEventListener('load', onLoad);
@@ -152,7 +160,7 @@ export function JitsiRoom({ locale, roomName, displayName, callType, childId, vi
       api?.dispose();
       node.replaceChildren();
     };
-  }, [callType, childId, displayName, locale, roomName, visitId]);
+  }, [callType, childId, displayName, locale, room, visitId]);
 
   return (
     <section className="video-call-frame" aria-label={t.videoCallTitle}>

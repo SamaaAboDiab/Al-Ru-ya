@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { birthDateForAge, registerParent, useTestApp } from './helpers';
+import { FOUR_PART_NAME, childPayload, nationalIdFor, registerParent, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 
 async function parentWithChild(age: number, offsetDays = 0) {
   const { agent } = await registerParent(ctx.app);
-  const res = await agent
-    .post('/api/children')
-    .send({ name: 'Yassin', birthDate: birthDateForAge(age, offsetDays) });
+  const res = await agent.post('/api/children').send(childPayload(age, offsetDays));
   expect(res.status).toBe(201);
   return { agent, childId: res.body.data.id as string };
 }
 
+const childPayloadWithName = (name: string) => childPayload(6, 0, { name });
 const childLogin = { email: 'yassin@example.com', password: 'kidpass123' };
 
 describe('child profiles', () => {
@@ -21,15 +20,44 @@ describe('child profiles', () => {
     const list = await agent.get('/api/children');
     expect(list.status).toBe(200);
     expect(list.body.data).toEqual([
-      expect.objectContaining({ name: 'Yassin', hasAccount: false }),
+      expect.objectContaining({ name: FOUR_PART_NAME, hasAccount: false }),
     ]);
   });
 
-  it('rejects a birth date in the future', async () => {
+  it('reads birth date, gender and governorate from the national ID', async () => {
     const { agent } = await registerParent(ctx.app);
-    const res = await agent.post('/api/children').send({ name: 'Y', birthDate: '2999-01-01' });
+    const res = await agent
+      .post('/api/children')
+      .send({ name: FOUR_PART_NAME, nationalId: nationalIdFor('2015-05-20', 'female', '21') });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ birthDate: '2015-05-20', gender: 'female', governorateCode: '21' });
+    expect(res.body.data.nationalIdMasked).toMatch(/^2150•+\d$/);
+  });
+
+  it('rejects a national ID with a future birth date, a bad governorate, or the wrong length', async () => {
+    const { agent } = await registerParent(ctx.app);
+    const future = await agent.post('/api/children').send({ name: FOUR_PART_NAME, nationalId: '32901010100011' });
+    expect(future.body.error.fields.nationalId).toBe('NATIONAL_ID_DATE_INVALID');
+    const governorate = await agent.post('/api/children').send({ name: FOUR_PART_NAME, nationalId: '31501019900011' });
+    expect(governorate.body.error.fields.nationalId).toBe('NATIONAL_ID_GOVERNORATE_INVALID');
+    const short = await agent.post('/api/children').send({ name: FOUR_PART_NAME, nationalId: '123' });
+    expect(short.body.error.fields.nationalId).toBe('NATIONAL_ID_INVALID');
+  });
+
+  it('refuses a name that is not four parts', async () => {
+    const { agent } = await registerParent(ctx.app);
+    const res = await agent.post('/api/children').send(childPayloadWithName('ياسين أحمد'));
     expect(res.status).toBe(400);
-    expect(res.body.error.fields.birthDate).toBe('DATE_IN_FUTURE');
+    expect(res.body.error.fields.name).toBe('NAME_NOT_FOUR_PARTS');
+  });
+
+  it('refuses a national ID that already belongs to another child', async () => {
+    const { agent } = await registerParent(ctx.app);
+    const payload = childPayload(8);
+    expect((await agent.post('/api/children').send(payload)).status).toBe(201);
+    const again = await agent.post('/api/children').send(payload);
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('NATIONAL_ID_TAKEN');
   });
 });
 
@@ -97,7 +125,7 @@ describe('US-03 child sign-in', () => {
     const list = await kid.get('/api/children');
     expect(list.status).toBe(403);
     expect(list.body.error.code).toBe('FORBIDDEN');
-    expect((await kid.post('/api/children').send({ name: 'Z', birthDate: '2015-01-01' })).status).toBe(403);
+    expect((await kid.post('/api/children').send(childPayload(9))).status).toBe(403);
     expect((await kid.post(`/api/children/${childId}/account`).send(childLogin)).status).toBe(403);
   });
 });
@@ -118,8 +146,8 @@ describe('US-05 data isolation', () => {
 
   it('keeps siblings apart', async () => {
     const { agent } = await registerParent(ctx.app);
-    const a = await agent.post('/api/children').send({ name: 'Adam', birthDate: birthDateForAge(12) });
-    const b = await agent.post('/api/children').send({ name: 'Basma', birthDate: birthDateForAge(11) });
+    const a = await agent.post('/api/children').send(childPayload(12));
+    const b = await agent.post('/api/children').send(childPayload(11));
     await agent.post(`/api/children/${a.body.data.id}/account`).send(childLogin);
 
     const adam = request.agent(ctx.app);

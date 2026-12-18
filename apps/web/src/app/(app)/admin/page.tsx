@@ -5,13 +5,14 @@ import { dictionaries, formatDate, formatNumber } from '@/lib/i18n';
 import { homeFor } from '@/lib/routes';
 import { getAdminDashboard, getCurrentUser, getLocale } from '@/lib/server';
 
-export default async function AdminDashboardPage() {
-  const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const [user, locale, query] = await Promise.all([getCurrentUser(), getLocale(), searchParams]);
   if (!user) redirect('/login');
   if (!user.isAdmin) redirect(homeFor(user.role));
 
   const t = dictionaries[locale];
-  const dashboard = await getAdminDashboard();
+  const requestedPage = Number.parseInt(query.page ?? '1', 10);
+  const dashboard = await getAdminDashboard(Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1);
   const metrics = dashboard?.metrics;
 
   return (
@@ -77,6 +78,24 @@ export default async function AdminDashboardPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {dashboard && dashboard.pagination.pages > 1 && (
+        <nav className="admin-pagination" aria-label={t.admin.familiesTitle}>
+          {dashboard.pagination.page > 1 && (
+            <Link className="btn btn-secondary" href={`/admin?page=${dashboard.pagination.page - 1}`} rel="prev">
+              {locale === 'ar' ? 'السابق' : 'Previous'}
+            </Link>
+          )}
+          <span>
+            {formatNumber(dashboard.pagination.page, locale)} / {formatNumber(dashboard.pagination.pages, locale)}
+          </span>
+          {dashboard.pagination.page < dashboard.pagination.pages && (
+            <Link className="btn btn-secondary" href={`/admin?page=${dashboard.pagination.page + 1}`} rel="next">
+              {locale === 'ar' ? 'التالي' : 'Next'}
+            </Link>
+          )}
+        </nav>
       )}
     </main>
   );

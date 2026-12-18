@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { InvitationModel } from '../src/models/Invitation';
-import { birthDateForAge, registerParent, useTestApp } from './helpers';
+import { FOUR_PART_NAME, childPayload, registerParent, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 
@@ -9,7 +9,7 @@ const tokenFrom = (url: string) => url.split('/invite/')[1];
 
 async function motherWithChild() {
   const { agent } = await registerParent(ctx.app);
-  const child = await agent.post('/api/children').send({ name: 'Yassin', birthDate: birthDateForAge(11) });
+  const child = await agent.post('/api/children').send(childPayload(11));
   return { mother: agent, childId: child.body.data.id as string };
 }
 
@@ -50,21 +50,23 @@ describe('US-04 inviting the other parent', () => {
     const preview = await request(ctx.app).get(`/api/invitations/${token}`);
     expect(preview.status).toBe(200);
     expect(preview.body.data).toMatchObject({
-      childName: 'Yassin',
-      inviterName: 'Mona',
+      childName: FOUR_PART_NAME,
+      inviterName: 'منى أحمد محمد علي',
       email: 'ali@example.com',
       status: 'pending',
     });
 
     const { agent: father } = await registerParent(ctx.app, {
-      name: 'Ali',
+      name: 'علي أحمد محمد حسن',
       email: 'ali@example.com',
       role: 'father',
     });
     const accept = await father.post(`/api/invitations/${token}/accept`);
     expect(accept.status).toBe(200);
     expect(accept.body.data.id).toBe(childId);
-    expect(accept.body.data.parents.map((p: { name: string }) => p.name).sort()).toEqual(['Ali', 'Mona']);
+    expect(accept.body.data.parents.map((p: { name: string }) => p.name).sort()).toEqual(
+      ['علي أحمد محمد حسن', 'منى أحمد محمد علي'].sort(),
+    );
 
     // Both parents now see the child.
     expect((await father.get('/api/children')).body.data).toHaveLength(1);

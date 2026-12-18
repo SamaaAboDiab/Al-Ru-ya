@@ -4,6 +4,7 @@ import {
   MIN_CHILD_ACCOUNT_AGE,
   ROLES,
   ageInYears,
+  maskNationalId,
   type ChildDTO,
   type CreateChildAccountInput,
   type CreateChildInput,
@@ -13,7 +14,13 @@ import { ChildModel, type Child } from '../../models/Child';
 import { UserModel } from '../../models/User';
 import type { AuthUser } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
-import { assertEmailFree, hashPassword, toUserDTO } from '../auth/auth.service';
+import {
+  assertEmailFree,
+  assertNationalIdFree,
+  hashPassword,
+  identityFromNationalId,
+  toUserDTO,
+} from '../auth/auth.service';
 import { photoUrl, toParentSummary } from '../photos/photos.service';
 
 type PopulatedParent = { _id: unknown; name: string; role: string; photoAt?: Date | null };
@@ -37,6 +44,8 @@ function toChildDTO(child: ChildWithParents): ChildDTO {
     name: child.name,
     birthDate: child.birthDate,
     ...(child.gender ? { gender: child.gender as ChildDTO['gender'] } : {}),
+    ...(child.nationalId ? { nationalIdMasked: maskNationalId(child.nationalId) } : {}),
+    ...(child.governorateCode ? { governorateCode: child.governorateCode } : {}),
     hasAccount: Boolean(child.account),
     parents: child.parents.map(toParentSummary),
     ...(url ? { photoUrl: url } : {}),
@@ -92,10 +101,11 @@ export async function getChild(user: AuthUser, childId: string): Promise<ChildDT
 
 /** A child profile managed by the parents, for any age. */
 export async function createChild(parentId: string, input: CreateChildInput): Promise<ChildDTO> {
+  await assertNationalIdFree(input.nationalId);
+  // Birth date, gender and governorate come from the ID; nobody types them.
   const child = await ChildModel.create({
     name: input.name,
-    birthDate: input.birthDate,
-    gender: input.gender,
+    ...identityFromNationalId(input.nationalId),
     parents: [parentId],
     createdBy: parentId,
   });

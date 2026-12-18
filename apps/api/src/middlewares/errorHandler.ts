@@ -16,6 +16,11 @@ function toAppError(err: unknown): AppError | null {
   const e = err as { code?: number; type?: string; status?: number } | null;
   if (e?.code === 11000) {
     const key = (err as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
+    if ('nationalId' in key) {
+      return new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'This national ID is already registered', {
+        nationalId: 'NATIONAL_ID_TAKEN',
+      });
+    }
     if ('phone' in key) return new AppError(409, ERROR_CODES.PHONE_TAKEN, 'This number belongs to another account');
     return new AppError(409, ERROR_CODES.EMAIL_TAKEN, 'Email is already registered');
   }

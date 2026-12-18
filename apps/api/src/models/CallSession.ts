@@ -11,9 +11,15 @@ const callSessionSchema = new Schema(
     type: { type: String, enum: CALL_TYPES, required: true },
     startedAt: { type: Date, required: true },
     endedAt: { type: Date },
+    /** "server" rows come from the video provider's webhook and are the trustworthy record; "client" rows are app-reported. */
+    source: { type: String, enum: ['client', 'server'], default: 'client' },
+    /** Provider's own id for a server-recorded join, so a retried webhook never creates a second row. */
+    externalId: { type: String },
   },
   { timestamps: true },
 );
+
+callSessionSchema.index({ externalId: 1 }, { unique: true, sparse: true });
 
 callSessionSchema.index({ child: 1, startedAt: -1 });
 

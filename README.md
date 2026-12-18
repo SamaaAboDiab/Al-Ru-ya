@@ -106,6 +106,20 @@ The read-only family dashboard is restricted to MongoDB user IDs listed in the A
 
 ---
 
+## Security, privacy and operations
+
+Settings live in [`apps/api/.env.example`](apps/api/.env.example). What each one protects:
+
+- **Sessions** can be ended everywhere (*Account → Settings → Sign out on all devices*), and resetting a password ends every session that existed before it.
+- **Rate limits** count each visitor by their real address (`TRUST_PROXY_HOPS`), and password guesses per address *and* email.
+- **Video calls** use JaaS (8x8): each person gets a 2-hour token for one room, with recording, streaming, transcription and dial-out disabled. Set `JAAS_WEBHOOK_SECRET` and point the JaaS webhook at `/api/webhooks/jaas?token=…` so joins and leaves are recorded by the server, not by the browser.
+- **Profile photos** go to a *private* Vercel Blob store (`BLOB_READ_WRITE_TOKEN`) and are only readable through the API's family check. Older photos still stored in MongoDB keep working.
+- **Admin** lists are paged, and every look at family data is written to `AdminAccess`.
+- **Closing an account** (*Settings → Delete account*) ends sign-in at once and erases personal details. The visit log stays for the other parent as “Deleted account”; a child whose parents have all left is erased.
+- **Delivery**: emails, texts and push alerts are queued in `Outbox` and retried (30 s, 1 m, 2 m … up to 6 tries). Call `GET /api/internal/outbox/drain` from a scheduler with `Authorization: Bearer $CRON_SECRET` to retry even when no one is using the app. `GET /api/internal/health` also checks the database.
+
+---
+
 ## Ways to sign in — طرق الدخول
 
 - Email and password — بالإيميل والباسورد

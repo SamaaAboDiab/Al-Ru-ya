@@ -1,9 +1,11 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import { loadConfig } from './config';
 import { createLogger } from './utils/logger';
 import { createMailer } from './utils/mailer';
 import { createSms } from './utils/sms';
 import { createApp } from './app';
+import { sendVisitPush } from './modules/notifications/webPush.service';
+import { configureOutbox, createOutboxMailer, createOutboxSms, outboxRuntime } from './utils/outbox';
 
 const config = loadConfig();
 const logger = createLogger(config.LOG_LEVEL, config.NODE_ENV === 'development');
@@ -13,7 +15,20 @@ const logger = createLogger(config.LOG_LEVEL, config.NODE_ENV === 'development')
 await mongoose.connect(config.MONGODB_URI, { minPoolSize: 10, maxPoolSize: 50 });
 logger.info('Connected to MongoDB');
 
-const server = createApp(config, logger, createMailer(config, logger), createSms(config, logger)).listen(config.PORT, () => {
+const mailer = createMailer(config, logger);
+const sms = createSms(config, logger);
+configureOutbox(
+  {
+    email: (message) => mailer.send(message),
+    sms: ({ to, body }) => sms.send(to, body),
+    push: ({ recipients, type }) => sendVisitPush(recipients, { type: type as never }, config, logger),
+  },
+  logger,
+);
+// Unsent messages left by a crash or an outage are retried every minute while the server runs.
+setInterval(() => outboxRuntime.kick(), 60_000).unref();
+
+const server = createApp(config, logger, createOutboxMailer(), createOutboxSms(sms)).listen(config.PORT, () => {
   logger.info(`API listening on http://localhost:${config.PORT}`);
 });
 

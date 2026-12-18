@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config';
 import { createLogger } from '../src/utils/logger';
 import { createLogMailer } from '../src/utils/mailer';
 import type { SmsSender } from '../src/utils/sms';
-import { registerParent, useTestApp } from './helpers';
+import { registerParent, signupBody, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 const PHONE = '+201001234567';
@@ -43,9 +43,9 @@ describe('sign in with a phone code', () => {
     expect((await agent.get('/api/auth/signup')).body.data).toEqual({ phone: PHONE, emailVerified: false });
 
     // Without a proven email, the person types one.
-    const noEmail = await agent.post('/api/auth/signup').send({ name: 'Ali', role: 'father' });
+    const noEmail = await agent.post('/api/auth/signup').send(signupBody('father'));
     expect(noEmail.status).toBe(400);
-    const done = await agent.post('/api/auth/signup').send({ name: 'Ali', role: 'father', email: 'ali@example.com' });
+    const done = await agent.post('/api/auth/signup').send(signupBody('father', { email: 'ali@example.com' }));
     expect(done.status).toBe(201);
     expect(done.body.data).toMatchObject({ phone: PHONE, email: 'ali@example.com' });
   });

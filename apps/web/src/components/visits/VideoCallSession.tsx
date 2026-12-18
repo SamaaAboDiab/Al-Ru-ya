@@ -1,4 +1,4 @@
-import type { Locale, VisitDTO } from '@ruya/shared';
+﻿import type { CallRoomDTO, Locale, VisitDTO } from '@ruya/shared';
 import { BackButton } from '@/components/BackButton';
 import { dictionaries, formatDayLong, formatTime } from '@/lib/i18n';
 import { JitsiRoom } from './JitsiRoom';
@@ -7,7 +7,7 @@ export function VideoCallSession({
   locale,
   visit,
   childId,
-  roomName,
+  room,
   displayName,
   backHref,
   callType,
@@ -15,7 +15,7 @@ export function VideoCallSession({
   locale: Locale;
   visit: VisitDTO;
   childId: string;
-  roomName: string;
+  room: CallRoomDTO;
   displayName: string;
   backHref: string;
   callType: 'audio' | 'video';
@@ -28,14 +28,14 @@ export function VideoCallSession({
         <div>
           <h1 className="page-title">{callType === 'audio' ? t.visits.audioCall : t.visits.videoCallTitle}</h1>
           <p className="page-subtitle">
-            {formatDayLong(visit.date, locale)} · {formatTime(visit.startTime, locale)}
+            {formatDayLong(visit.date, locale)} Â· {formatTime(visit.startTime, locale)}
           </p>
         </div>
       </div>
       <p className="video-call-notice">{callType === 'audio' ? t.visits.audioCallNotice : t.visits.videoCallNotice}</p>
       <JitsiRoom
         locale={locale}
-        roomName={roomName}
+        room={room}
         displayName={displayName}
         callType={callType}
         childId={childId}

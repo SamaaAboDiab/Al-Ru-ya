@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { registerParent, useTestApp } from './helpers';
+import { registerParent, signupBody, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 
@@ -36,10 +36,10 @@ describe('sign in with an emailed link', () => {
     expect((await agent.get('/api/auth/signup')).body.data).toEqual({ email: 'new@example.com', emailVerified: true });
 
     // The proven email wins over anything typed.
-    const done = await agent.post('/api/auth/signup').send({ name: 'Sara', role: 'mother', email: 'other@example.com' });
+    const done = await agent.post('/api/auth/signup').send(signupBody('mother', { email: 'other@example.com' }));
     expect(done.status).toBe(201);
     expect(done.body.data).toMatchObject({ email: 'new@example.com', role: 'mother' });
-    expect((await agent.get('/api/auth/me')).body.data.name).toBe('Sara');
+    expect((await agent.get('/api/auth/me')).body.data.name).toBe('سارة أحمد محمد علي');
     expect((await agent.get('/api/auth/signup')).status).toBe(401);
 
     // No password was set, so password sign-in fails until one is.
@@ -58,7 +58,7 @@ describe('sign in with an emailed link', () => {
   });
 
   it('refuses to finish an account without the proof', async () => {
-    const res = await request(ctx.app).post('/api/auth/signup').send({ name: 'Sara', role: 'mother', email: 'x@example.com' });
+    const res = await request(ctx.app).post('/api/auth/signup').send(signupBody('mother', { email: 'x@example.com' }));
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('SIGNUP_EXPIRED');
   });

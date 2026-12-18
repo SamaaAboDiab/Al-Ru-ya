@@ -1,8 +1,9 @@
-import { isValidObjectId } from 'mongoose';
+﻿import { isValidObjectId } from 'mongoose';
 import { ERROR_CODES, type ParentSummary, type ProfilePhotoType } from '@ruya/shared';
 import { ChildModel } from '../../models/Child';
 import { ProfilePhotoModel } from '../../models/ProfilePhoto';
 import { UserModel } from '../../models/User';
+import type { BlobStore } from '../../utils/blobStore';
 import type { AuthUser } from '../../middlewares/auth';
 import { AppError } from '../../utils/AppError';
 
@@ -31,30 +32,52 @@ export function sniffImageType(bytes: Buffer): ProfilePhotoType | null {
   return null;
 }
 
-export async function setPhoto(user: AuthUser, body: unknown) {
+/** Best effort: a leftover file is harmless (nothing points at it) and must never fail a request. */
+async function dropBlob(blobs: BlobStore | null, url: string | null | undefined) {
+  if (blobs && url) await blobs.remove(url).catch(() => undefined);
+}
+
+export async function setPhoto(user: AuthUser, body: unknown, blobs: BlobStore | null = null) {
   const bytes = Buffer.isBuffer(body) ? body : null;
   const contentType = bytes ? sniffImageType(bytes) : null;
   if (!bytes || !contentType) {
     throw new AppError(400, ERROR_CODES.PHOTO_INVALID, 'Send a JPEG, PNG or WebP image');
   }
-  await ProfilePhotoModel.updateOne({ user: user.id }, { data: bytes, contentType }, { upsert: true });
+  const previous = await ProfilePhotoModel.findOne({ user: user.id }).select('blobUrl').lean();
+  if (blobs) {
+    const blobUrl = await blobs.put(`profile-photos/${user.id}`, bytes, contentType);
+    await ProfilePhotoModel.updateOne(
+      { user: user.id },
+      { $set: { blobUrl, contentType }, $unset: { data: 1 } },
+      { upsert: true },
+    );
+  } else {
+    await ProfilePhotoModel.updateOne(
+      { user: user.id },
+      { $set: { data: bytes, contentType }, $unset: { blobUrl: 1 } },
+      { upsert: true },
+    );
+  }
+  await dropBlob(blobs, previous?.blobUrl);
   const photoAt = new Date();
   await UserModel.updateOne({ _id: user.id }, { photoAt });
   return { photoUrl: photoUrl(user.id, photoAt)! };
 }
 
-export async function removePhoto(user: AuthUser) {
+export async function removePhoto(user: AuthUser, blobs: BlobStore | null = null) {
+  const previous = await ProfilePhotoModel.findOne({ user: user.id }).select('blobUrl').lean();
   await Promise.all([
     ProfilePhotoModel.deleteOne({ user: user.id }),
     UserModel.updateOne({ _id: user.id }, { $unset: { photoAt: 1 } }),
   ]);
+  await dropBlob(blobs, previous?.blobUrl);
 }
 
 /**
  * A photo is visible to its owner and to anyone who shares a child with them:
  * the child's parents and the child's own account. Everyone else gets 404.
  */
-export async function getPhoto(viewer: AuthUser, userId: string) {
+export async function getPhoto(viewer: AuthUser, userId: string, blobs: BlobStore | null = null) {
   if (!isValidObjectId(userId)) throw AppError.notFound('Photo');
   const isMine = viewer.id === userId;
   const [family, photo] = await Promise.all([
@@ -70,5 +93,11 @@ export async function getPhoto(viewer: AuthUser, userId: string) {
     ProfilePhotoModel.findOne({ user: userId }),
   ]);
   if (!family || !photo) throw AppError.notFound('Photo');
+  if (photo.blobUrl) {
+    const data = blobs ? await blobs.read(photo.blobUrl) : null;
+    if (!data) throw AppError.notFound('Photo');
+    return { data, contentType: photo.contentType };
+  }
+  if (!photo.data) throw AppError.notFound('Photo');
   return { data: Buffer.from(photo.data), contentType: photo.contentType };
 }

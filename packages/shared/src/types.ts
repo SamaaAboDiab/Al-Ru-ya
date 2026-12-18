@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   CancelReason,
   CallType,
   ChildGender,
@@ -33,10 +33,24 @@ export interface UserDTO {
   locale: Locale;
   /** Present only when this session belongs to an email allowlisted for administration. */
   isAdmin?: boolean;
+  /** Set only on /me: whether the account has a password (otherwise it signs in by link, Google or phone). */
+  hasPassword?: boolean;
   /** Set only for child accounts: the child profile this login belongs to. */
   childId?: string;
   /** Verified mobile (E.164), when the person added one. */
   phone?: string;
+  /** Main and extra contact numbers (E.164). */
+  primaryPhone?: string;
+  secondaryPhone?: string;
+  /** National ID with the middle hidden, e.g. 2990•••••••••4. The full number is never sent back. */
+  nationalIdMasked?: string;
+  /** Read from the national ID. */
+  gender?: ChildGender;
+  birthDate?: string;
+  /** Governorate code from the ID card (digits 8-9). */
+  governorateCode?: string;
+  /** Where they live, only when it differs from the ID card. */
+  residence?: { governorate: string; address: string };
   /** Present when the person has a profile photo. Only family members can load it. */
   photoUrl?: string;
 }
@@ -72,6 +86,20 @@ export interface AdminDashboardDTO {
     calls: number;
   };
   families: AdminFamilySummaryDTO[];
+  pagination: { page: number; limit: number; total: number; pages: number };
+}
+
+/** What the browser needs to open a private video room. */
+export interface CallRoomDTO {
+  roomName: string;
+  /** Host that serves the embed script and the call, e.g. 8x8.vc (JaaS) or meet.jit.si (development). */
+  domain: string;
+  /** URL of the embed script for this room. */
+  scriptSrc: string;
+  /** Short-lived signed token; present when the room needs one to be joined. */
+  jwt?: string;
+  /** True when the server records joins and leaves itself, so the browser must not. */
+  serverLogged: boolean;
 }
 
 export type AdminFamilyFileDTO = Omit<AdminFamilySummaryDTO, 'children' | 'visits' | 'calls'> & {
@@ -118,6 +146,8 @@ export interface ChildDTO {
   name: string;
   birthDate: string;
   gender?: ChildGender;
+  nationalIdMasked?: string;
+  governorateCode?: string;
   hasAccount: boolean;
   parents: ParentSummary[];
   /** The photo the child set from their own account. */

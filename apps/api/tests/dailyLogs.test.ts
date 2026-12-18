@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addDays, todayIn } from '@ruya/shared';
 import { DailyLogModel } from '../src/models/DailyLog';
-import { birthDateForAge, registerParent, useTestApp } from './helpers';
+import { childPayload, registerParent, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 
 async function family(childEmail = 'kid@example.com', parentEmail = 'mona@example.com') {
   const { agent: mother } = await registerParent(ctx.app, { email: parentEmail });
-  const created = await mother.post('/api/children').send({ name: 'Yassin', birthDate: birthDateForAge(12) });
+  const created = await mother.post('/api/children').send(childPayload(12));
   const childId = created.body.data.id as string;
   await mother.post(`/api/children/${childId}/account`).send({ email: childEmail, password: 'kidpass123' });
   const kid = request.agent(ctx.app);

@@ -65,6 +65,10 @@ export async function resetPassword(input: ResetPasswordInput, now: Date = new D
   ).lean();
   if (!reset) throw new AppError(400, ERROR_CODES.RESET_LINK_INVALID, 'This link is invalid or has expired');
 
-  await UserModel.updateOne({ _id: reset.user }, { passwordHash: await hashPassword(input.password) });
+  // Bumping the token version signs the account out everywhere: whoever had a session before the reset loses it.
+  await UserModel.updateOne(
+    { _id: reset.user },
+    { passwordHash: await hashPassword(input.password), $inc: { tokenVersion: 1 } },
+  );
   await PasswordResetModel.deleteMany({ user: reset.user, usedAt: { $exists: false } });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { birthDateForAge, registerParent, useTestApp } from './helpers';
+import { childPayload, registerParent, useTestApp } from './helpers';
 
 const ctx = useTestApp();
 
@@ -9,7 +9,7 @@ const piano = { activity: 'Piano', day: 'mon', startTime: '17:00', endTime: '18:
 /** A mother with a 12-year-old who has a login, plus a signed-in agent for the child. */
 async function family(childEmail = 'kid@example.com', parentEmail = 'mona@example.com') {
   const { agent: mother } = await registerParent(ctx.app, { email: parentEmail });
-  const created = await mother.post('/api/children').send({ name: 'Yassin', birthDate: birthDateForAge(12) });
+  const created = await mother.post('/api/children').send(childPayload(12));
   const childId = created.body.data.id as string;
   await mother.post(`/api/children/${childId}/account`).send({ email: childEmail, password: 'kidpass123' });
   const kid = request.agent(ctx.app);

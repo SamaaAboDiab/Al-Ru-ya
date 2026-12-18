@@ -14,8 +14,12 @@ const PRESET_ICONS: Record<EncouragementId, LucideIcon> = {
   luck: Sparkles,
 };
 
-/** How often an open conversation checks for new messages. Sockets can replace this later. */
-const POLL_MS = 10_000;
+/**
+ * How long an open conversation waits between checks, slowing down as it stays quiet:
+ * 3s, then 6s, then 15s, then 30s. Any new message or "seen" change starts it over.
+ */
+const POLL_STEPS_MS = [3_000, 6_000, 15_000, 30_000];
+const IDLE_POLLS_PER_STEP = 5;
 
 type Props = {
   locale: Locale;
@@ -65,17 +69,63 @@ export function ChatThread({ locale, childId, parentId, initial, privacyNote, sh
     for (const msg of messages) knownIds.current.add(msg.id);
   }, [messages]);
 
-  // Poll for new messages and mark incoming ones as read while the thread is open.
+  // Poll while the thread is open and visible: quickly while the conversation is alive, slowly once it
+  // goes quiet, and not at all while the tab is hidden. Incoming messages are marked read as they arrive.
+  const latest = useRef<MessageDTO[]>(initial);
+  useEffect(() => {
+    latest.current = messages;
+  }, [messages]);
+
   useEffect(() => {
     markRead();
-    const timer = setInterval(async () => {
-      const result = await apiGet<MessageDTO[]>(`${base}/messages`);
-      if (!result.ok) return;
-      const incoming = result.data.some((msg) => !msg.fromMe && !knownIds.current.has(msg.id));
-      setMessages((current) => mergeById(current, result.data));
-      if (incoming) markRead();
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    let idlePolls = 0;
+
+    const delay = () => POLL_STEPS_MS[Math.min(Math.floor(idlePolls / IDLE_POLLS_PER_STEP), POLL_STEPS_MS.length - 1)];
+
+    async function poll() {
+      if (stopped) return;
+      if (document.visibilityState === 'hidden') return; // resumes on visibilitychange
+      const current = latest.current;
+      const lastId = current[current.length - 1]?.id;
+      // While one of my messages has not been seen, refetch the page so its "seen" tick can appear.
+      const awaitingSeen = current.some((msg) => msg.fromMe && !msg.read);
+      const url = lastId && !awaitingSeen ? `${base}/messages?after=${lastId}` : `${base}/messages`;
+      const result = await apiGet<MessageDTO[]>(url);
+      if (stopped) return;
+      if (result.ok) {
+        const fresh = result.data.filter((msg) => !knownIds.current.has(msg.id));
+        const incoming = fresh.some((msg) => !msg.fromMe);
+        const changedSeen = result.data.some((msg) => {
+          const known = current.find((m) => m.id === msg.id);
+          return known && known.read !== msg.read;
+        });
+        if (fresh.length > 0 || changedSeen) {
+          setMessages((existing) => mergeById(existing, result.data));
+          idlePolls = 0;
+        } else {
+          idlePolls++;
+        }
+        if (incoming) markRead();
+      }
+      timer = setTimeout(poll, delay());
+    }
+
+    function onVisible() {
+      if (document.visibilityState !== 'visible' || stopped) return;
+      idlePolls = 0;
+      clearTimeout(timer);
+      void poll();
+    }
+
+    timer = setTimeout(poll, delay());
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [base, markRead]);
 
   // Keep the newest message in view unless the user scrolled up to read history.

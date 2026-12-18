@@ -149,7 +149,7 @@ function summarizeFamily(
   };
 }
 
-export async function getAdminDashboard(now = new Date()): Promise<AdminDashboardDTO> {
+export async function getAdminDashboard(now = new Date(), page = 1, limit = 24): Promise<AdminDashboardDTO> {
   const [accounts, children, { byChild, totals }, { byChild: callStats, total: calls }, invitations] = await Promise.all([
     UserModel.countDocuments({}),
     loadChildren(),
@@ -182,7 +182,8 @@ export async function getAdminDashboard(now = new Date()): Promise<AdminDashboar
       videoVisits: totals.videoVisits,
       calls,
     },
-    families,
+    families: families.slice((page - 1) * limit, page * limit),
+    pagination: { page, limit, total: families.length, pages: Math.max(1, Math.ceil(families.length / limit)) },
   };
 }
 

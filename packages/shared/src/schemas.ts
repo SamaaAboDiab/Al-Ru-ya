@@ -3,7 +3,6 @@ import {
   CANCEL_NOTE_MAX,
   CANCEL_REASONS,
   CALL_TYPES,
-  CHILD_GENDERS,
   DAILY_ITEMS,
   DAILY_LOG_ITEMS,
   LOCALES,
@@ -16,6 +15,9 @@ import {
   VISIT_HANDOFF_ACTIONS,
 } from './constants';
 import { isIsoDate } from './dates';
+import { checkFullName, normalizeFullName } from './fullName';
+import { RESIDENCE_GOVERNORATE_CODES } from './governorates';
+import { parseNationalId } from './nationalId';
 import { normalizeEgyptMobile, toLatinDigits } from './phone';
 
 const email = z.string().trim().toLowerCase().pipe(z.email('EMAIL_INVALID'));
@@ -23,7 +25,52 @@ const password = z
   .string()
   .min(PASSWORD_MIN_LENGTH, 'PASSWORD_TOO_SHORT')
   .max(128, 'PASSWORD_TOO_LONG');
-const name = z.string().trim().min(1, 'NAME_REQUIRED').max(80, 'NAME_TOO_LONG');
+/** Four parts, letters only, each at least three letters. */
+const name = z
+  .string()
+  .superRefine((value, ctx) => {
+    const failure = checkFullName(value);
+    if (failure) ctx.addIssue({ code: 'custom', message: failure });
+  })
+  .transform(normalizeFullName);
+
+/** An Egyptian national ID: 14 digits that read as a real birth date and governorate. Kept as plain digits. */
+const nationalId = z.string().transform((value, ctx) => {
+  const parsed = parseNationalId(value);
+  if (!parsed.ok) {
+    ctx.addIssue({ code: 'custom', message: parsed.reason });
+    return z.NEVER;
+  }
+  return parsed.info.nationalId;
+});
+
+/** Where someone lives when that is not the governorate on their ID card. */
+const residence = z.object({
+  governorate: z.enum(RESIDENCE_GOVERNORATE_CODES, 'GOVERNORATE_REQUIRED'),
+  address: z.string().trim().min(5, 'ADDRESS_REQUIRED').max(200, 'ADDRESS_TOO_LONG'),
+});
+export type ResidenceInput = z.infer<typeof residence>;
+
+const ROLE_GENDER = { mother: 'female', father: 'male' } as const;
+
+/** Checks that cross fields: the ID must match the role, and an ID issued abroad needs an address. */
+function checkParentIdentity(
+  value: { nationalId: string; role: keyof typeof ROLE_GENDER; residence?: unknown; primaryPhone?: string; secondaryPhone?: string },
+  ctx: z.RefinementCtx,
+) {
+  const parsed = parseNationalId(value.nationalId);
+  if (parsed.ok) {
+    if (parsed.info.gender !== ROLE_GENDER[value.role]) {
+      ctx.addIssue({ code: 'custom', path: ['nationalId'], message: 'NATIONAL_ID_ROLE_MISMATCH' });
+    }
+    if (parsed.info.bornAbroad && !value.residence) {
+      ctx.addIssue({ code: 'custom', path: ['residence'], message: 'RESIDENCE_REQUIRED' });
+    }
+  }
+  if (value.secondaryPhone && value.secondaryPhone === value.primaryPhone) {
+    ctx.addIssue({ code: 'custom', path: ['secondaryPhone'], message: 'PHONE_SECONDARY_SAME' });
+  }
+}
 
 /** An Egyptian mobile, normalized to E.164. */
 const phone = z.string().transform((value, ctx) => {
@@ -39,17 +86,17 @@ const phoneCode = z
   .transform((value) => toLatinDigits(value).replace(/\s/g, ''))
   .pipe(z.string().regex(/^\d{6}$/, 'CODE_INVALID'));
 
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'DATE_INVALID')
-  .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), 'DATE_INVALID')
-  .refine((v) => new Date(`${v}T00:00:00Z`) <= new Date(), 'DATE_IN_FUTURE');
-
 /** US-01 */
 export const registerParentSchema = z.object({
   name,
   email,
   password,
+  nationalId,
+  /** The main contact number. Not verified by a code. */
+  primaryPhone: phone,
+  secondaryPhone: phone.optional(),
+  residence: residence.optional(),
+  /** A number proven with a code, which can also be used to sign in. */
   phone: phone.optional(),
   phoneCode: phoneCode.optional(),
   role: z.enum(PARENT_ROLES, 'ROLE_REQUIRED'),
@@ -57,7 +104,7 @@ export const registerParentSchema = z.object({
 }).refine((value) => Boolean(value.phone) === Boolean(value.phoneCode), {
   message: 'CODE_INVALID',
   path: ['phoneCode'],
-});
+}).superRefine(checkParentIdentity);
 export type RegisterParentInput = z.infer<typeof registerParentSchema>;
 
 /** US-01 / US-03 */
@@ -66,6 +113,18 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'PASSWORD_REQUIRED').max(128),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/**
+ * Closing an account asks the person to prove it is them: their password, or, for accounts
+ * that have none (link, Google or phone sign-in), their email typed out.
+ */
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().max(128).optional(),
+    confirmEmail: z.string().max(254).optional(),
+  })
+  .refine((value) => Boolean(value.password || value.confirmEmail), { message: 'CONFIRMATION_REQUIRED' });
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 
 /** Forgot password: the reply is the same whether or not the email has an account. */
 export const forgotPasswordSchema = z.object({ email });
@@ -103,8 +162,12 @@ export const completeSignupSchema = z.object({
   name,
   role: z.enum(PARENT_ROLES, 'ROLE_REQUIRED'),
   email: email.optional(),
+  nationalId,
+  primaryPhone: phone,
+  secondaryPhone: phone.optional(),
+  residence: residence.optional(),
   locale: z.enum(LOCALES).optional(),
-});
+}).superRefine(checkParentIdentity);
 export type CompleteSignupInput = z.infer<typeof completeSignupSchema>;
 
 export const phoneSendSchema = z.object({ phone, locale: z.enum(LOCALES).optional() });
@@ -119,8 +182,8 @@ export type PhoneVerifyInput = z.infer<typeof phoneVerifySchema>;
 /** Child profile, managed by the parents (any age). */
 export const createChildSchema = z.object({
   name,
-  birthDate: isoDate,
-  gender: z.enum(CHILD_GENDERS).optional(),
+  /** Birth date, gender and governorate are read from it; they are never typed in. */
+  nationalId,
 });
 export type CreateChildInput = z.infer<typeof createChildSchema>;
 

@@ -1,10 +1,13 @@
 import bcrypt from 'bcryptjs';
 import {
   ERROR_CODES,
+  maskNationalId,
+  parseNationalId,
   type LoginInput,
   type RegisterParentInput,
   type UserDTO,
 } from '@ruya/shared';
+import { ChildModel } from '../../models/Child';
 import { UserModel, type User } from '../../models/User';
 import { AppError } from '../../utils/AppError';
 import { photoUrl } from '../photos/photos.service';
@@ -27,8 +30,34 @@ export function toUserDTO(user: User & { _id: unknown }): UserDTO {
     locale: (user.locale ?? 'ar') as UserDTO['locale'],
     ...(user.child ? { childId: String(user.child) } : {}),
     ...(user.phone ? { phone: user.phone } : {}),
+    ...(user.primaryPhone ? { primaryPhone: user.primaryPhone } : {}),
+    ...(user.secondaryPhone ? { secondaryPhone: user.secondaryPhone } : {}),
+    ...(user.nationalId ? { nationalIdMasked: maskNationalId(user.nationalId) } : {}),
+    ...(user.gender ? { gender: user.gender as UserDTO['gender'] } : {}),
+    ...(user.birthDate ? { birthDate: user.birthDate } : {}),
+    ...(user.governorateCode ? { governorateCode: user.governorateCode } : {}),
+    ...(user.residence ? { residence: { governorate: user.residence.governorate, address: user.residence.address } } : {}),
     ...(url ? { photoUrl: url } : {}),
   };
+}
+
+/** What a national ID tells us, as fields to store. Never typed in by the person. */
+export function identityFromNationalId(value: string) {
+  const parsed = parseNationalId(value);
+  if (!parsed.ok) {
+    throw new AppError(400, ERROR_CODES.VALIDATION_FAILED, 'Invalid national ID', { nationalId: parsed.reason });
+  }
+  const { nationalId, birthDate, gender, governorateCode } = parsed.info;
+  return { nationalId, birthDate, gender, governorateCode };
+}
+
+/** Friendly 409 before the unique index has to say it. */
+export async function assertNationalIdFree(nationalId: string) {
+  if ((await UserModel.exists({ nationalId })) || (await ChildModel.exists({ nationalId }))) {
+    throw new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'This national ID is already registered', {
+      nationalId: 'NATIONAL_ID_TAKEN',
+    });
+  }
 }
 
 export async function assertEmailFree(email: string) {
@@ -40,12 +69,17 @@ export async function assertEmailFree(email: string) {
 /** US-01 */
 export async function registerParent(input: RegisterParentInput): Promise<UserDTO> {
   await assertEmailFree(input.email);
+  await assertNationalIdFree(input.nationalId);
   const user = await UserModel.create({
     name: input.name,
     email: input.email,
     passwordHash: await hashPassword(input.password),
     role: input.role,
     locale: input.locale,
+    ...identityFromNationalId(input.nationalId),
+    primaryPhone: input.primaryPhone,
+    ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
+    ...(input.residence ? { residence: input.residence } : {}),
     ...(input.phone ? { phone: input.phone } : {}),
   });
   return toUserDTO(user.toObject());

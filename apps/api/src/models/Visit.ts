@@ -65,6 +65,7 @@ const visitSchema = new Schema(
 );
 
 visitSchema.index({ child: 1, date: -1, startTime: -1 });
+visitSchema.index({ callRoom: 1 }, { unique: true, sparse: true });
 
 export type Visit = InferSchemaType<typeof visitSchema>;
 export const VisitModel = model('Visit', visitSchema);

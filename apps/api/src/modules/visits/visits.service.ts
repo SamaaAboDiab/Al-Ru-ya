@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+﻿import { randomBytes } from 'node:crypto';
 import { isValidObjectId, type Types } from 'mongoose';
 import {
   ERROR_CODES,
@@ -8,6 +8,7 @@ import {
   nowIn,
   todayIn,
   type CancelReason,
+  type CallRoomDTO,
   type CancelVisitInput,
   type CantVisitInput,
   type ParentSummary,
@@ -28,6 +29,7 @@ import type { Logger } from '../../utils/logger';
 import { toParentSummary } from '../photos/photos.service';
 import { findAccessibleChild, withAccessibleChild } from '../children/children.service';
 import { notifyVisit } from '../notifications/notifications.service';
+import { jaasScriptSrc, signJaasToken } from './jaas.service';
 
 const MAX_LISTED = 200;
 
@@ -121,11 +123,17 @@ async function loadVisit(childId: Types.ObjectId | string, visitId: string): Pro
 }
 
 /** US-13: everything, newest first. Linked parents and the child can read it. */
-export async function listVisits(user: AuthUser, childId: string, now = new Date()) {
+export async function listVisits(
+  user: AuthUser,
+  childId: string,
+  now = new Date(),
+  { limit = MAX_LISTED, skip = 0 }: { limit?: number; skip?: number } = {},
+) {
   const { result: visits } = await withAccessibleChild(user, childId, () =>
     VisitModel.find({ child: childId })
-      .sort({ date: -1, startTime: -1 })
-      .limit(MAX_LISTED)
+      .sort({ date: -1, startTime: -1, _id: -1 })
+      .skip(skip)
+      .limit(Math.min(Math.max(limit, 1), MAX_LISTED))
       .populate<{ parent: PopulatedParent }>('parent', 'name role photoAt')
       .lean(),
   );
@@ -137,15 +145,42 @@ export async function getVisit(user: AuthUser, childId: string, visitId: string,
   return toDTO(visit, user, now);
 }
 
-/** Return a private room name only to the child or the parent assigned to this video visit. */
-export async function getCallRoom(user: AuthUser, childId: string, visitId: string) {
+/**
+ * Return a private room only to the child or the parent assigned to this video visit.
+ * With JaaS configured the room is joined with a short-lived token signed here; without it
+ * (development only) the public Jitsi server is used, and production refuses to place calls.
+ */
+export async function getCallRoom(user: AuthUser, childId: string, visitId: string, config: Config): Promise<CallRoomDTO> {
+  const roomName = await ensureCallRoomName(user, childId, visitId);
+  const { JAAS_APP_ID: appId, JAAS_KEY_ID: keyId, JAAS_PRIVATE_KEY: privateKey } = config;
+  if (appId && keyId && privateKey) {
+    const actor = await loadActor(user);
+    return {
+      roomName: `${appId}/${roomName}`,
+      domain: '8x8.vc',
+      scriptSrc: jaasScriptSrc(appId),
+      jwt: signJaasToken({ appId, keyId, privateKey }, roomName, {
+        id: user.id,
+        name: actor.name,
+        moderator: actor.role !== ROLES.CHILD,
+      }),
+      serverLogged: Boolean(config.JAAS_WEBHOOK_SECRET),
+    };
+  }
+  if (config.NODE_ENV === 'production') {
+    throw new AppError(503, ERROR_CODES.VIDEO_UNAVAILABLE, 'Video calls are not available right now');
+  }
+  return { roomName, domain: 'meet.jit.si', scriptSrc: 'https://meet.jit.si/external_api.js', serverLogged: false };
+}
+
+async function ensureCallRoomName(user: AuthUser, childId: string, visitId: string): Promise<string> {
   const { result: visit } = await withAccessibleChild(user, childId, () => loadVisit(childId, visitId));
   if (visit.mode !== 'video' || visit.cancelledAt) throw AppError.notFound('Video call');
   if (user.role !== ROLES.CHILD && String(visit.parent._id) !== user.id) throw AppError.forbidden();
 
   const filter = { _id: visit._id, child: childId, mode: 'video' as const };
   const existing = await VisitModel.findOne(filter).select('+callRoom').lean();
-  if (existing?.callRoom) return { roomName: existing.callRoom };
+  if (existing?.callRoom) return existing.callRoom;
 
   const roomName = `ruya-${randomBytes(32).toString('hex')}`;
   const created = await VisitModel.findOneAndUpdate(
@@ -155,10 +190,10 @@ export async function getCallRoom(user: AuthUser, childId: string, visitId: stri
   )
     .select('+callRoom')
     .lean();
-  if (created?.callRoom) return { roomName: created.callRoom };
+  if (created?.callRoom) return created.callRoom;
 
   const raced = await VisitModel.findOne(filter).select('+callRoom').lean();
-  if (raced?.callRoom) return { roomName: raced.callRoom };
+  if (raced?.callRoom) return raced.callRoom;
   throw AppError.notFound('Video call');
 }
 
@@ -232,14 +267,21 @@ export async function editVisit(user: AuthUser, childId: string, visitId: string
       $push: { history: historyEntry('edited', actor, now) },
     },
   );
-  if (updated.modifiedCount === 0) {
-    const currentVisit = await loadVisit(child._id, visitId);
-    if ((currentVisit.handoffs ?? []).length) {
-      throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
-    }
-    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
-  }
+  if (updated.modifiedCount === 0) await explainLostRace(child._id, visitId);
   return getVisit(user, childId, visitId, now);
+}
+
+/**
+ * A guarded update matched nothing: somebody else changed the visit between our read and our write.
+ * Say why from the visit as it is now. A recorded handoff is reported as such; any other change
+ * (confirmed, cancelled) means the visit is closed.
+ */
+async function explainLostRace(childId: Types.ObjectId | string, visitId: string): Promise<never> {
+  const current = await loadVisit(childId, visitId);
+  if ((current.handoffs ?? []).length) {
+    throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
+  }
+  throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
 }
 
 function assertVisitParent(visit: VisitDoc, user: AuthUser) {
@@ -297,13 +339,8 @@ export async function recordVisitHandoff(
     throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is cancelled');
   }
 
-  const handoffs = visit.handoffs ?? [];
-  if (handoffs.some((handoff) => handoff.action === input.action)) {
-    throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already recorded');
-  }
-  if (input.action === 'dropped_off' && !handoffs.some((handoff) => handoff.action === 'picked_up')) {
-    throw new AppError(409, ERROR_CODES.HANDOFF_PICKUP_REQUIRED, 'Record pick-up before drop-off');
-  }
+  const problem = handoffProblem(visit, input.action);
+  if (problem) throw problem;
 
   const actor = await loadActor(user);
   const entry = {
@@ -326,16 +363,21 @@ export async function recordVisitHandoff(
   if (updated.modifiedCount === 0) {
     const current = await loadVisit(child._id, visitId);
     if (current.cancelledAt) throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is cancelled');
-    const currentHandoffs = current.handoffs ?? [];
-    if (currentHandoffs.some((handoff) => handoff.action === input.action)) {
-      throw new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already recorded');
-    }
-    if (input.action === 'dropped_off' && !currentHandoffs.some((handoff) => handoff.action === 'picked_up')) {
-      throw new AppError(409, ERROR_CODES.HANDOFF_PICKUP_REQUIRED, 'Record pick-up before drop-off');
-    }
-    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
+    throw handoffProblem(current, input.action) ?? new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
   }
   return getVisit(user, childId, visitId, now);
+}
+
+/** Why this handoff cannot be recorded on this visit as it stands, or null when it can. */
+function handoffProblem(visit: Pick<VisitDoc, 'handoffs'>, action: VisitHandoffAction): AppError | null {
+  const handoffs = visit.handoffs ?? [];
+  if (handoffs.some((handoff) => handoff.action === action)) {
+    return new AppError(409, ERROR_CODES.HANDOFF_ALREADY_RECORDED, 'This handoff is already recorded');
+  }
+  if (action === 'dropped_off' && !handoffs.some((handoff) => handoff.action === 'picked_up')) {
+    return new AppError(409, ERROR_CODES.HANDOFF_PICKUP_REQUIRED, 'Record pick-up before drop-off');
+  }
+  return null;
 }
 
 /** US-11: "I can't visit" on an open visit. The visit stays in the log as cancelled. */
@@ -372,13 +414,7 @@ export async function cancelVisit(
       $push: { history: historyEntry('cancelled', actor, now) },
     },
   );
-  if (updated.modifiedCount === 0) {
-    const currentVisit = await loadVisit(child._id, visitId);
-    if ((currentVisit.handoffs ?? []).length) {
-      throw new AppError(409, ERROR_CODES.VISIT_HANDOFF_STARTED, 'This visit has a recorded handoff');
-    }
-    throw new AppError(409, ERROR_CODES.VISIT_CLOSED, 'This visit is already closed');
-  }
+  if (updated.modifiedCount === 0) await explainLostRace(child._id, visitId);
   await notifyVisit(NOTIFICATION_TYPES.VISIT_CANCELLED, child, { ...visit, cancelReason }, actor, delivery);
   return getVisit(user, childId, visitId, now);
 }

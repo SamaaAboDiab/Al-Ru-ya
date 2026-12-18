@@ -1,9 +1,62 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { UserModel } from '../src/models/User';
-import { registerParent, useTestApp } from './helpers';
+import { nationalIdFor, registerParent, useTestApp } from './helpers';
 
 const ctx = useTestApp();
+
+describe('registration identity rules', () => {
+  it('requires a four-part name made of letters, each part at least three letters', async () => {
+    const cases: [string, string][] = [
+      ['منى أحمد محمد', 'NAME_NOT_FOUR_PARTS'],
+      ['منى أحمد محمد 3لي', 'NAME_HAS_DIGITS'],
+      ['منى أحمد محمد عل', 'NAME_PART_TOO_SHORT'],
+      ['منى أحمد محمد علي!', 'NAME_INVALID_CHARS'],
+    ];
+    for (const [name, code] of cases) {
+      const { res } = await registerParent(ctx.app, { name });
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields.name).toBe(code);
+    }
+  });
+
+  it('rejects a mother whose ID says male, and a father whose ID says female', async () => {
+    const mother = await registerParent(ctx.app, { nationalId: nationalIdFor('1990-01-01', 'male') });
+    expect(mother.res.body.error.fields.nationalId).toBe('NATIONAL_ID_ROLE_MISMATCH');
+    const father = await registerParent(ctx.app, { role: 'father', nationalId: nationalIdFor('1990-01-01', 'female') });
+    expect(father.res.body.error.fields.nationalId).toBe('NATIONAL_ID_ROLE_MISMATCH');
+  });
+
+  it('refuses a national ID that is already registered', async () => {
+    const nationalId = nationalIdFor('1990-01-01', 'female');
+    expect((await registerParent(ctx.app, { nationalId })).res.status).toBe(201);
+    const again = await registerParent(ctx.app, { email: 'other@example.com', nationalId });
+    expect(again.res.status).toBe(409);
+    expect(again.res.body.error.code).toBe('NATIONAL_ID_TAKEN');
+  });
+
+  it('needs a main phone, and an extra one must differ from it', async () => {
+    const none = await registerParent(ctx.app, { primaryPhone: '' });
+    expect(none.res.body.error.fields.primaryPhone).toBe('PHONE_INVALID');
+    const same = await registerParent(ctx.app, { secondaryPhone: '+20 100 123 4567' });
+    expect(same.res.body.error.fields.secondaryPhone).toBe('PHONE_SECONDARY_SAME');
+    const ok = await registerParent(ctx.app, { secondaryPhone: '01212345678' });
+    expect(ok.res.status).toBe(201);
+    expect(ok.res.body.data).toMatchObject({ primaryPhone: '+201001234567', secondaryPhone: '+201212345678' });
+  });
+
+  it('asks for an address when the ID says born abroad, and keeps one when living elsewhere', async () => {
+    const abroad = nationalIdFor('1990-01-01', 'female', '88');
+    const missing = await registerParent(ctx.app, { nationalId: abroad });
+    expect(missing.res.body.error.fields.residence).toBe('RESIDENCE_REQUIRED');
+    const given = await registerParent(ctx.app, {
+      nationalId: abroad,
+      residence: { governorate: '21', address: '12 شارع النيل، الجيزة' },
+    });
+    expect(given.res.status).toBe(201);
+    expect(given.res.body.data.residence).toEqual({ governorate: '21', address: '12 شارع النيل، الجيزة' });
+  });
+});
 
 describe('US-01 parent registration', () => {
   it('registers a mother, signs her in, and returns her role', async () => {
@@ -12,8 +65,12 @@ describe('US-01 parent registration', () => {
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       success: true,
-      data: { name: 'Mona', email: 'mona@example.com', role: 'mother', locale: 'ar' },
+      data: { name: 'منى أحمد محمد علي', email: 'mona@example.com', role: 'mother', locale: 'ar' },
     });
+    // The ID is stored and used, but only a masked copy ever leaves the server.
+    expect(res.body.data.nationalIdMasked).toMatch(/^2900•+\d$/);
+    expect(res.body.data).toMatchObject({ gender: 'female', birthDate: '1990-01-01', governorateCode: '01' });
+    expect(res.body.data.nationalId).toBeUndefined();
     expect(res.body.data.passwordHash).toBeUndefined();
     expect(res.headers['set-cookie'][0]).toMatch(/ruya_token=.+HttpOnly/i);
 
@@ -57,7 +114,13 @@ describe('US-01 parent registration', () => {
     const { res } = await registerParent(ctx.app);
     expect(res.status).toBe(201);
     const extra = await request(ctx.app).post('/api/auth/register').send({
-      name: 'X', email: 'x@example.com', password: 'password123', role: 'father', passwordHash: 'evil',
+      name: 'ياسر أحمد محمد علي',
+      email: 'x@example.com',
+      password: 'password123',
+      role: 'father',
+      nationalId: nationalIdFor('1988-03-04', 'male'),
+      primaryPhone: '01112345678',
+      passwordHash: 'evil',
     });
     expect(extra.status).toBe(201);
     const user = await UserModel.findOne({ email: 'x@example.com' }).select('+passwordHash').lean();

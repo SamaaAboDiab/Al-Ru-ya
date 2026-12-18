@@ -1,10 +1,11 @@
-import { cookies } from 'next/headers';
+﻿import { cookies } from 'next/headers';
 import { cache } from 'react';
 import type {
   ApiResponse,
   AdminDashboardDTO,
   AdminFamilyFileDTO,
   AuthMethodsDTO,
+  CallRoomDTO,
   ChildDTO,
   ConversationSummaryDTO,
   DailyLogDTO,
@@ -67,7 +68,7 @@ export const getVisits = (childId: string) =>
 export const getVisit = (childId: string, visitId: string) =>
   serverGet<VisitDTO>(`/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}`);
 export const getVideoCallRoom = (childId: string, visitId: string) =>
-  serverGet<{ roomName: string }>(`/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}/call-room`);
+  serverGet<CallRoomDTO>(`/api/children/${encodeURIComponent(childId)}/visits/${encodeURIComponent(visitId)}/call-room`);
 export const getConversations = (childId: string) =>
   serverGet<ConversationSummaryDTO[]>(`/api/children/${encodeURIComponent(childId)}/conversations`);
 export const getMessages = (childId: string, parentId: string) =>
@@ -77,6 +78,6 @@ export const getMessages = (childId: string, parentId: string) =>
 export const getNotifications = () => serverGet<NotificationListDTO>('/api/notifications');
 export const getInvitationPreview = (token: string) =>
   serverGet<InvitationPreviewDTO>(`/api/invitations/${encodeURIComponent(token)}`);
-export const getAdminDashboard = () => serverGet<AdminDashboardDTO>('/api/admin/dashboard');
+export const getAdminDashboard = (page = 1) => serverGet<AdminDashboardDTO>(`/api/admin/dashboard?page=${page}`);
 export const getAdminFamilyFile = (familyId: string) =>
   serverGet<AdminFamilyFileDTO>(`/api/admin/families/${encodeURIComponent(familyId)}`);

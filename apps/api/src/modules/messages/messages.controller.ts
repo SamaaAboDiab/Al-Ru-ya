@@ -1,4 +1,4 @@
-import type { Request, Response } from 'express';
+﻿import type { Request, Response } from 'express';
 import { ok } from '../../utils/respond';
 import * as messagesService from './messages.service';
 
@@ -11,7 +11,8 @@ export async function conversations(req: Request<ChildParams>, res: Response) {
 
 export async function list(req: Request<PairParams>, res: Response) {
   const before = typeof req.query.before === 'string' ? req.query.before : undefined;
-  ok(res, await messagesService.listMessages(req.user!, req.params.childId, req.params.parentId, before));
+  const after = typeof req.query.after === 'string' ? req.query.after : undefined;
+  ok(res, await messagesService.listMessages(req.user!, req.params.childId, req.params.parentId, before, after));
 }
 
 export async function send(req: Request<PairParams>, res: Response) {

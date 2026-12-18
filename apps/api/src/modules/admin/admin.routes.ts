@@ -1,20 +1,37 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import type { Config } from '../../config';
+import { AdminAccessModel } from '../../models/AdminAccess';
 import { requireAdmin, requireAuth } from '../../middlewares/auth';
 import { ok } from '../../utils/respond';
 import * as adminService from './admin.service';
+
+const ADMIN_PAGE_SIZE = 24;
+
+const positiveInt = (value: unknown, fallback: number, max: number) => {
+  const n = Number.parseInt(typeof value === 'string' ? value : '', 10);
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : fallback;
+};
+
+/** Every look at family data is written down first; if that fails the request fails too. */
+function audit(req: Request, action: 'dashboard' | 'family', target?: string) {
+  return AdminAccessModel.create({ admin: req.user!.id, action, ...(target ? { target } : {}), ip: req.ip });
+}
 
 export function adminRoutes(config: Config) {
   const router = Router();
   router.use(requireAuth(config.JWT_SECRET), requireAdmin(config.ADMIN_USER_IDS));
 
-  router.get('/dashboard', (_req, res, next) => {
-    void adminService.getAdminDashboard()
+  router.get('/dashboard', (req, res, next) => {
+    const page = positiveInt(req.query.page, 1, 10_000);
+    const limit = positiveInt(req.query.limit, ADMIN_PAGE_SIZE, 100);
+    void audit(req, 'dashboard')
+      .then(() => adminService.getAdminDashboard(new Date(), page, limit))
       .then((dashboard) => ok(res, dashboard))
       .catch(next);
   });
   router.get('/families/:familyId', (req, res, next) => {
-    void adminService.getAdminFamilyFile(req.params.familyId)
+    void audit(req, 'family', req.params.familyId)
+      .then(() => adminService.getAdminFamilyFile(req.params.familyId))
       .then((family) => ok(res, family))
       .catch(next);
   });
