@@ -9,7 +9,8 @@
     "vercel-build": "node scripts/build-vercel.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "dev:db": "tsx scripts/dev-db.ts"
+    "dev:db": "tsx scripts/dev-db.ts",
+    "migrate:photos": "tsx --env-file=.env scripts/migrate-photos-to-blob.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
