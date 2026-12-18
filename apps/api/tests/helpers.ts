@@ -130,6 +130,7 @@ export async function registerParent(
     residence: { governorate: string; address: string };
   }> = {},
 ) {
+  const testNationalId = `9${String(++nextTestNationalId).padStart(13, '0')}`;
   const agent = request.agent(app);
   const role = overrides.role ?? 'mother';
   const res = await agent.post('/api/auth/register').send({
@@ -143,3 +144,5 @@ export async function registerParent(
   });
   return { agent, res };
 }
+
+let nextTestNationalId = 0;

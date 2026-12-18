@@ -11,6 +11,7 @@ import { ChildModel } from '../../models/Child';
 import { UserModel, type User } from '../../models/User';
 import { AppError } from '../../utils/AppError';
 import { photoUrl } from '../photos/photos.service';
+import { hashNationalId, isDuplicateNationalIdError } from './nationalId';
 
 const BCRYPT_ROUNDS = 12;
 // Compared against when the email is unknown, so login takes the same time either way.
@@ -37,6 +38,7 @@ export function toUserDTO(user: User & { _id: unknown }): UserDTO {
     ...(user.birthDate ? { birthDate: user.birthDate } : {}),
     ...(user.governorateCode ? { governorateCode: user.governorateCode } : {}),
     ...(user.residence ? { residence: { governorate: user.residence.governorate, address: user.residence.address } } : {}),
+    ...(user.nationalId || user.nationalIdHash ? { hasNationalId: true } : {}),
     ...(url ? { photoUrl: url } : {}),
   };
 }
@@ -67,27 +69,42 @@ export async function assertEmailFree(email: string) {
 }
 
 /** US-01 */
-export async function registerParent(input: RegisterParentInput): Promise<UserDTO> {
+export async function registerParent(input: RegisterParentInput, nationalIdSecret: string): Promise<UserDTO> {
   await assertEmailFree(input.email);
   await assertNationalIdFree(input.nationalId);
-  const user = await UserModel.create({
-    name: input.name,
-    email: input.email,
-    passwordHash: await hashPassword(input.password),
-    role: input.role,
-    locale: input.locale,
-    ...identityFromNationalId(input.nationalId),
-    primaryPhone: input.primaryPhone,
-    ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
-    ...(input.residence ? { residence: input.residence } : {}),
-    ...(input.phone ? { phone: input.phone } : {}),
-  });
-  return toUserDTO(user.toObject());
+  try {
+    const user = await UserModel.create({
+      name: input.name,
+      email: input.email,
+      passwordHash: await hashPassword(input.password),
+      role: input.role,
+      locale: input.locale,
+      ...identityFromNationalId(input.nationalId),
+      // The lookup hash is what sign-in by national ID and the admin search use.
+      nationalIdHash: hashNationalId(input.nationalId, nationalIdSecret),
+      primaryPhone: input.primaryPhone,
+      ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
+      ...(input.residence ? { residence: input.residence } : {}),
+      ...(input.phone ? { phone: input.phone } : {}),
+    });
+    return toUserDTO(user.toObject());
+  } catch (error) {
+    if (isDuplicateNationalIdError(error)) {
+      throw new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'National ID already belongs to an account');
+    }
+    throw error;
+  }
 }
 
 /** US-01 / US-03: parents and children sign in the same way; the role decides the page. */
-export async function login(input: LoginInput): Promise<UserDTO> {
-  const user = await UserModel.findOne({ email: input.email }).select('+passwordHash').lean();
+export async function login(input: LoginInput, nationalIdSecret: string): Promise<UserDTO> {
+  const user = input.nationalId
+    ? await UserModel.findOne({ nationalIdHash: hashNationalId(input.nationalId, nationalIdSecret) })
+        .select('+passwordHash')
+        .lean()
+    : input.email
+      ? await UserModel.findOne({ email: input.email }).select('+passwordHash').lean()
+      : null;
   const matches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !matches) {
     throw new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, 'Wrong email or password');
@@ -96,7 +113,30 @@ export async function login(input: LoginInput): Promise<UserDTO> {
 }
 
 export async function getUser(userId: string): Promise<UserDTO> {
-  const user = await UserModel.findById(userId).lean();
+  const user = await UserModel.findById(userId).select('+nationalIdHash').lean();
   if (!user) throw AppError.unauthenticated();
   return toUserDTO(user);
+}
+
+export async function setNationalId(userId: string, nationalId: string, secret: string): Promise<UserDTO> {
+  try {
+    const user = await UserModel.findByIdAndUpdate(
+      userId,
+      { $set: { nationalIdHash: hashNationalId(nationalId, secret) } },
+      { returnDocument: 'after', runValidators: true },
+    )
+      .select('+nationalIdHash')
+      .lean();
+    if (!user) throw AppError.unauthenticated();
+    return toUserDTO(user);
+  } catch (error) {
+    if (isDuplicateNationalIdError(error)) {
+      throw new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'National ID already belongs to an account');
+    }
+    throw error;
+  }
+}
+
+export async function removeNationalId(userId: string): Promise<void> {
+  await UserModel.updateOne({ _id: userId }, { $unset: { nationalIdHash: 1 } });
 }

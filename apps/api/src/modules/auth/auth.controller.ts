@@ -1,4 +1,4 @@
-﻿import type { CookieOptions, Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import {
   ERROR_CODES,
@@ -163,19 +163,22 @@ export function createAuthController(config: Config, deps: AuthDeps) {
         await authService.assertEmailFree(req.body.email);
         await phoneService.verifyRegistrationPhone(req.body.phone, req.body.phoneCode, config.JWT_SECRET);
       }
-      const user = await authService.registerParent(req.body);
+      const user = await authService.registerParent(req.body, config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET);
       await startSession(res, user);
       ok(res, user, 201);
     },
 
     async login(req: Request, res: Response) {
-      const user = await authService.login(req.body);
+      const user = await authService.login(req.body, config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET);
       await startSession(res, user);
       ok(res, user);
     },
 
     async adminLogin(req: Request, res: Response) {
-      const user = await authService.login(req.body);
+      const user = await authService.login(
+        req.body,
+        config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET,
+      );
       if (!config.ADMIN_USER_IDS.includes(user.id)) {
         throw new AppError(403, ERROR_CODES.ADMIN_REQUIRED, 'This account is not an administrator');
       }
@@ -209,13 +212,33 @@ export function createAuthController(config: Config, deps: AuthDeps) {
       ok(res, await phoneService.unlinkPhone(req.user!.id));
     },
 
+    async setNationalId(req: Request, res: Response) {
+      if (req.user!.role === ROLES.CHILD) throw AppError.forbidden();
+      const user = await authService.setNationalId(
+        req.user!.id,
+        req.body.nationalId,
+        config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET,
+      );
+      ok(res, { hasNationalId: Boolean(user.hasNationalId) });
+    },
+
+    async removeNationalId(req: Request, res: Response) {
+      if (req.user!.role === ROLES.CHILD) throw AppError.forbidden();
+      await authService.removeNationalId(req.user!.id);
+      res.status(204).end();
+    },
+
     signupDraft(req: Request, res: Response) {
       const { name, email, phone, emailVerified } = draftOf(req);
       ok<SignupDraftDTO>(res, { name, email, phone, emailVerified });
     },
 
     async completeSignup(req: Request, res: Response) {
-      const user = await passwordless.completeSignup(draftOf(req), req.body);
+      const user = await passwordless.completeSignup(
+        draftOf(req),
+        req.body,
+        config.NATIONAL_ID_HMAC_SECRET ?? config.JWT_SECRET,
+      );
       res.clearCookie(SIGNUP_COOKIE, cookieOptions);
       await startSession(res, user);
       ok(res, user, 201);

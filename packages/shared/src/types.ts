@@ -51,6 +51,8 @@ export interface UserDTO {
   governorateCode?: string;
   /** Where they live, only when it differs from the ID card. */
   residence?: { governorate: string; address: string };
+  /** Indicates the account has an optional national ID registered; the ID itself is never returned. */
+  hasNationalId?: boolean;
   /** Present when the person has a profile photo. Only family members can load it. */
   photoUrl?: string;
 }

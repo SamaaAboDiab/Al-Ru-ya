@@ -2,6 +2,7 @@ export const fieldErrors = {
   EMAIL_INVALID: 'أدخل بريدًا إلكترونيًا صحيحًا، مثل name@example.com.',
   PASSWORD_TOO_SHORT: 'يجب ألا تقل كلمة المرور عن ٨ أحرف أو أرقام.',
   PHONE_INVALID: 'أدخل رقم هاتف مصريًا صحيحًا.',
+  LOGIN_IDENTIFIER_REQUIRED: 'أدخلي البريد الإلكتروني أو الرقم القومي فقط.',
   CODE_INVALID: 'يجب أن يتكون الرمز من ٦ أرقام.',
   PASSWORD_TOO_LONG: 'كلمة المرور طويلة جدًا.',
   PASSWORD_REQUIRED: 'أدخل كلمة المرور.',

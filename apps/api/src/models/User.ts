@@ -9,6 +9,8 @@ const userSchema = new Schema(
     passwordHash: { type: String, select: false },
     /** E.164, e.g. +201001234567. Set only once verified with a code. */
     phone: { type: String, unique: true, sparse: true },
+    /** Keyed fingerprint only; the national ID itself is never stored. */
+    nationalIdHash: { type: String, unique: true, sparse: true, select: false },
     /** Google's stable account id ("sub"), once the person signs in with Google. */
     googleId: { type: String, unique: true, sparse: true, select: false },
     /** Egyptian national ID, 14 digits. Missing on accounts made before it was required. */

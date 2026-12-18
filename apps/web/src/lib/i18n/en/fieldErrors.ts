@@ -4,6 +4,7 @@ export const fieldErrors: Dictionary['fieldErrors'] = {
   EMAIL_INVALID: 'Enter a valid email, like name@example.com.',
   PASSWORD_TOO_SHORT: 'Password must be at least 8 characters.',
   PHONE_INVALID: 'Enter a valid Egyptian mobile number.',
+  LOGIN_IDENTIFIER_REQUIRED: 'Enter an email or national ID.',
   CODE_INVALID: 'The code is 6 digits.',
   PASSWORD_TOO_LONG: 'Password is too long.',
   PASSWORD_REQUIRED: 'Enter your password.',

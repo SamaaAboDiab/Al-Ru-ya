@@ -35,7 +35,7 @@ const name = z
   .transform(normalizeFullName);
 
 /** An Egyptian national ID: 14 digits that read as a real birth date and governorate. Kept as plain digits. */
-const nationalId = z.string().transform((value, ctx) => {
+const nationalId = z.preprocess((value) => (value === undefined ? '' : value), z.string()).transform((value, ctx) => {
   const parsed = parseNationalId(value);
   if (!parsed.ok) {
     ctx.addIssue({ code: 'custom', message: parsed.reason });
@@ -85,6 +85,18 @@ const phoneCode = z
   .string()
   .transform((value) => toLatinDigits(value).replace(/\s/g, ''))
   .pipe(z.string().regex(/^\d{6}$/, 'CODE_INVALID'));
+/**
+ * Signing in or searching only looks an ID up, so it needs 14 digits, not a valid check digit:
+ * the strict checks belong to registration, and a typo here simply finds nobody.
+ */
+const lookupNationalId = z.preprocess(
+  (value) => (typeof value === 'string' ? toLatinDigits(value.trim()) : value),
+  z.string().regex(/^\d{14}$/, 'NATIONAL_ID_INVALID'),
+);
+const optionalLookupNationalId = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  lookupNationalId.optional(),
+);
 
 /** US-01 */
 export const registerParentSchema = z.object({
@@ -109,8 +121,12 @@ export type RegisterParentInput = z.infer<typeof registerParentSchema>;
 
 /** US-01 / US-03 */
 export const loginSchema = z.object({
-  email,
+  email: email.optional(),
+  nationalId: optionalLookupNationalId,
   password: z.string().min(1, 'PASSWORD_REQUIRED').max(128),
+}).refine((value) => Boolean(value.email) !== Boolean(value.nationalId), {
+  message: 'LOGIN_IDENTIFIER_REQUIRED',
+  path: ['identifier'],
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -125,6 +141,12 @@ export const deleteAccountSchema = z
   })
   .refine((value) => Boolean(value.password || value.confirmEmail), { message: 'CONFIRMATION_REQUIRED' });
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
+
+export const nationalIdSchema = z.object({ nationalId });
+export type NationalIdInput = z.infer<typeof nationalIdSchema>;
+
+/** Admin search by a full national ID. */
+export const nationalIdLookupSchema = z.object({ nationalId: lookupNationalId });
 
 /** Forgot password: the reply is the same whether or not the email has an account. */
 export const forgotPasswordSchema = z.object({ email });

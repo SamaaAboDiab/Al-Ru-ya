@@ -18,6 +18,16 @@ export const account = {
   name: 'الاسم',
   email: 'البريد الإلكتروني',
   role: 'نوع الحساب',
+  nationalIdTitle: 'الرقم القومي',
+  nationalIdHint: 'يُحفظ كبصمة مشفّرة للبحث في لوحة المشرف فقط، ولا يظهر الرقم كاملًا.',
+  nationalIdSaved: 'تم حفظ الرقم القومي بشكل آمن.',
+  nationalIdMissing: 'لم يُضف رقم قومي لهذا الحساب.',
+  nationalIdAdd: 'إضافة الرقم القومي',
+  nationalIdChange: 'تغيير الرقم القومي',
+  nationalIdRemove: 'حذف الرقم القومي',
+  nationalIdSave: 'حفظ',
+  nationalIdSaving: 'جارٍ الحفظ…',
+  cancel: 'إلغاء',
   helpSubtitle: 'إجابات موجزة عن الأسئلة الأكثر شيوعًا.',
   faq: [
     {

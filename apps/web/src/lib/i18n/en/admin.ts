@@ -10,6 +10,12 @@ export const admin: Dictionary['admin'] = {
   regularLogin: 'Back to parent sign in',
   dataNotice: 'Account status only means registered on the site; subscriptions and payments are not currently tracked.',
   loadError: 'Could not load the admin dashboard. Refresh the page or check the server connection.',
+  searchLabel: 'Search families',
+  searchPlaceholder: 'Search by name or enter the full national ID',
+  searchNationalIdHint: 'To search by national ID, enter all 14 digits.',
+  searchLoading: 'Searching…',
+  searchNoResults: 'No matching family found.',
+  searchError: 'Could not complete the search. Please try again.',
   metrics: {
     families: 'Registered families',
     accounts: 'Registered accounts',

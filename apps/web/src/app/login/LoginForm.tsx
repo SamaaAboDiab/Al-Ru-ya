@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, type FormEvent } from 'react';
-import type { Locale, UserDTO } from '@ruya/shared';
+import { toLatinDigits, type Locale, type UserDTO } from '@ruya/shared';
 import { Field } from '@/components/Field';
 import { FormAlert } from '@/components/FormAlert';
 import { SubmitButton } from '@/components/SubmitButton';
@@ -19,17 +19,21 @@ export function LoginForm({ locale, next, email, adminOnly = false }: Props) {
   const { pending, formError, fieldErrors, submit } = useApiForm<UserDTO>(locale);
   const form = useRef<HTMLFormElement>(null);
 
-  /** Carries whatever email is typed so far, so it needn't be typed again. */
+  /** Carries a typed email to password recovery, but never treats a national ID as an email. */
   function forgotHref() {
-    const typed = form.current?.email?.value?.trim() || email;
-    return typed ? `/forgot-password?email=${encodeURIComponent(typed)}` : '/forgot-password';
+    const typed = form.current?.querySelector<HTMLInputElement>('[name="identifier"]')?.value.trim();
+    const typedEmail = typed?.includes('@') ? typed : email;
+    return typedEmail ? `/forgot-password?email=${encodeURIComponent(typedEmail)}` : '/forgot-password';
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const identifier = String(form.get('identifier') ?? '').trim();
+    const isNationalId = /^[\d٠-٩۰-۹\s-]+$/.test(identifier);
+    const nationalId = toLatinDigits(identifier).replace(/[\s-]/g, '');
     const result = await submit(adminOnly ? '/api/auth/admin-login' : '/api/auth/login', {
-      email: form.get('email'),
+      ...(isNationalId ? { nationalId } : { email: identifier }),
       password: form.get('password'),
     });
     if (result.ok) {
@@ -42,16 +46,16 @@ export function LoginForm({ locale, next, email, adminOnly = false }: Props) {
     <form ref={form} className="form" onSubmit={onSubmit} noValidate>
       {formError && <FormAlert>{formError}</FormAlert>}
       <Field
-        label={t.fields.email}
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        placeholder="name@example.com"
+        label={t.login.identifierLabel}
+        name="identifier"
+        type="text"
+        autoComplete="username"
+        placeholder={t.login.identifierPlaceholder}
         dir="ltr"
         required
         defaultValue={email}
-        error={fieldErrors.email}
+        hint={t.login.identifierHint}
+        error={fieldErrors.identifier ?? fieldErrors.email ?? fieldErrors.nationalId}
       />
       <Field
         label={t.fields.password}

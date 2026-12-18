@@ -20,6 +20,16 @@ export const account: Dictionary['account'] = {
   name: 'Name',
   email: 'Email',
   role: 'Account type',
+  nationalIdTitle: 'National ID',
+  nationalIdHint: 'Optional. A keyed fingerprint is stored for admin dashboard matching only; the full number is never shown.',
+  nationalIdSaved: 'National ID saved securely.',
+  nationalIdMissing: 'No national ID has been added to this account.',
+  nationalIdAdd: 'Add national ID',
+  nationalIdChange: 'Change national ID',
+  nationalIdRemove: 'Remove national ID',
+  nationalIdSave: 'Save',
+  nationalIdSaving: 'Saving…',
+  cancel: 'Cancel',
   helpSubtitle: 'Quick answers to the most common questions.',
   faq: [
     {

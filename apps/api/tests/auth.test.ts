@@ -87,6 +87,43 @@ describe('US-01 parent registration', () => {
     expect(user?.passwordHash).toMatch(/^\$2[aby]\$/);
   });
 
+  it('stores a required national ID as a keyed fingerprint and rejects duplicate IDs', async () => {
+    const validId = nationalIdFor('1990-01-01', 'female');
+    const arabicId = validId.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    const first = await request(ctx.app).post('/api/auth/register').send({
+      name: 'منى أحمد محمد علي',
+      email: 'national-id@example.com',
+      password: 'password123',
+      role: 'mother',
+      nationalId: arabicId,
+      primaryPhone: '01001234567',
+    });
+    expect(first.status).toBe(201);
+    expect(JSON.stringify(first.body)).not.toMatch(new RegExp(`[٠-٩]{14}|${validId}`));
+    expect(first.body.data.hasNationalId).toBe(true);
+
+    const stored = await UserModel.findOne({ email: 'national-id@example.com' }).select('+nationalIdHash').lean();
+    expect(stored?.nationalIdHash).toMatch(/^[a-f\d]{64}$/);
+
+    const nationalIdLogin = await request(ctx.app).post('/api/auth/login').send({
+      nationalId: arabicId,
+      password: 'password123',
+    });
+    expect(nationalIdLogin.status).toBe(200);
+    expect(nationalIdLogin.body.data.id).toBe(first.body.data.id);
+
+    const duplicate = await request(ctx.app).post('/api/auth/register').send({
+      name: 'سارة أحمد محمد علي',
+      email: 'another-parent@example.com',
+      password: 'password123',
+      role: 'mother',
+      nationalId: validId,
+      primaryPhone: '01001234568',
+    });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('NATIONAL_ID_TAKEN');
+  });
+
   it('rejects a duplicate email, regardless of case', async () => {
     await registerParent(ctx.app);
     const { res } = await registerParent(ctx.app, { email: 'MONA@example.com', role: 'father' });
@@ -108,6 +145,17 @@ describe('US-01 parent registration', () => {
       email: 'EMAIL_INVALID',
       password: 'PASSWORD_TOO_SHORT',
     });
+  });
+
+  it('requires a valid national ID during registration', async () => {
+    const res = await request(ctx.app).post('/api/auth/register').send({
+      name: 'No ID',
+      email: 'no-id@example.com',
+      password: 'password123',
+      role: 'mother',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields.nationalId).toBe('NATIONAL_ID_INVALID');
   });
 
   it('ignores fields that are not in the schema', async () => {

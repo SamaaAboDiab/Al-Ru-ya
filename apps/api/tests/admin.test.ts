@@ -3,10 +3,16 @@ import request from 'supertest';
 import { AdminAccessModel } from '../src/models/AdminAccess';
 import { UserModel } from '../src/models/User';
 import { hashPassword } from '../src/modules/auth/auth.service';
-import { linkedFamily, useTestApp } from './helpers';
+import { hashNationalId } from '../src/modules/auth/nationalId';
+import { linkedFamily, nationalIdFor, useTestApp } from './helpers';
 
 const ADMIN_ID = '507f1f77bcf86cd799439011';
-const ctx = useTestApp({ ADMIN_USER_IDS: ADMIN_ID });
+const ADMIN_NATIONAL_ID = '29801011234567';
+const NATIONAL_ID_SECRET = 'test-national-id-hmac-secret-long-enough';
+const ctx = useTestApp({
+  ADMIN_USER_IDS: ADMIN_ID,
+  NATIONAL_ID_HMAC_SECRET: NATIONAL_ID_SECRET,
+});
 
 async function createAdminAgent() {
   await UserModel.create({
@@ -14,10 +20,11 @@ async function createAdminAgent() {
     name: 'Admin',
     email: 'admin@example.com',
     passwordHash: await hashPassword('password123'),
+    nationalIdHash: hashNationalId(ADMIN_NATIONAL_ID, NATIONAL_ID_SECRET),
     role: 'mother',
   });
   const agent = request.agent(ctx.app);
-  const res = await agent.post('/api/auth/admin-login').send({ email: 'admin@example.com', password: 'password123' });
+  const res = await agent.post('/api/auth/admin-login').send({ nationalId: ADMIN_NATIONAL_ID, password: 'password123' });
   expect(res.status).toBe(200);
   return agent;
 }
@@ -132,5 +139,41 @@ describe('admin dashboard', () => {
     const agent = await createAdminAgent();
     expect((await agent.get('/api/admin/families/not-an-id')).status).toBe(404);
     expect((await agent.get('/api/admin/families/507f1f77bcf86cd799439011')).status).toBe(404);
+  });
+
+  it('lets parents save an optional national ID and admins search by it without exposing the number', async () => {
+    const family = await linkedFamily(ctx.app, 'national-id');
+    const nationalId = nationalIdFor('1991-02-03', 'female');
+    const arabicNationalId = nationalId.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    const saved = await family.mother.put('/api/auth/me/national-id').send({ nationalId });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.hasNationalId).toBe(true);
+
+    const storedUser = await UserModel.findById(family.motherId).select('+nationalIdHash').lean();
+    expect(storedUser?.nationalIdHash).toMatch(/^[a-f\d]{64}$/);
+    expect(storedUser?.nationalIdHash).not.toBe(nationalId);
+    const profile = await family.mother.get('/api/auth/me');
+    expect(profile.body.data.hasNationalId).toBe(true);
+    expect(profile.body.data.nationalId).toBeUndefined();
+
+    const admin = await createAdminAgent();
+    const search = await admin.post('/api/admin/families/search-by-national-id').send({ nationalId });
+    expect(search.status).toBe(200);
+    expect(search.body.data.familyIds).toEqual([[family.motherId, family.fatherId].sort().join('_')]);
+    expect(JSON.stringify(search.body)).not.toContain(nationalId);
+    const arabicDigitSearch = await admin.post('/api/admin/families/search-by-national-id').send({
+      nationalId: arabicNationalId,
+    });
+    expect(arabicDigitSearch.body.data.familyIds).toEqual(search.body.data.familyIds);
+
+    const duplicate = await family.father.put('/api/auth/me/national-id').send({ nationalId });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('NATIONAL_ID_TAKEN');
+    expect((await family.kid.put('/api/auth/me/national-id').send({ nationalId })).status).toBe(403);
+    expect((await family.mother.put('/api/auth/me/national-id').send({ nationalId: '123' })).status).toBe(400);
+
+    expect((await family.mother.delete('/api/auth/me/national-id')).status).toBe(204);
+    const noMatch = await admin.post('/api/admin/families/search-by-national-id').send({ nationalId });
+    expect(noMatch.body.data.familyIds).toEqual([]);
   });
 });

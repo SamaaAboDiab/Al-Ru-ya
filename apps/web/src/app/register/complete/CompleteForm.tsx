@@ -25,6 +25,7 @@ export function CompleteForm({ locale, draft, next }: Props) {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!e.currentTarget.reportValidity()) return;
     const form = new FormData(e.currentTarget);
     const result = await submit('/api/auth/signup', {
       name: form.get('name'),

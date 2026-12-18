@@ -13,6 +13,7 @@ import { AppError } from '../../utils/AppError';
 import type { Logger } from '../../utils/logger';
 import type { Mailer } from '../../utils/mailer';
 import { assertEmailFree, assertNationalIdFree, identityFromNationalId, toUserDTO } from './auth.service';
+import { hashNationalId, isDuplicateNationalIdError } from './nationalId';
 
 export interface PasswordlessDeps {
   mailer: Mailer;
@@ -89,24 +90,36 @@ export async function verifyEmailLink(token: string, secret: string, now: Date =
 }
 
 /** Creates the parent account for a newcomer, from what they proved plus what they just typed. */
-export async function completeSignup(draft: SignupDraft, input: CompleteSignupInput): Promise<UserDTO> {
+export async function completeSignup(
+  draft: SignupDraft,
+  input: CompleteSignupInput,
+  nationalIdSecret: string,
+): Promise<UserDTO> {
   const email = draft.emailVerified ? draft.email : input.email;
   if (!email) {
     throw new AppError(400, ERROR_CODES.VALIDATION_FAILED, 'Email is required', { email: 'EMAIL_INVALID' });
   }
   await assertEmailFree(email);
   await assertNationalIdFree(input.nationalId);
-  const user = await UserModel.create({
-    name: input.name,
-    email,
-    role: input.role,
-    locale: input.locale,
-    ...identityFromNationalId(input.nationalId),
-    primaryPhone: input.primaryPhone,
-    ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
-    ...(input.residence ? { residence: input.residence } : {}),
-    ...(draft.phone ? { phone: draft.phone } : {}),
-    ...(draft.googleId ? { googleId: draft.googleId } : {}),
-  });
-  return toUserDTO(user.toObject());
+  try {
+    const user = await UserModel.create({
+      name: input.name,
+      email,
+      role: input.role,
+      locale: input.locale,
+      ...identityFromNationalId(input.nationalId),
+      nationalIdHash: hashNationalId(input.nationalId, nationalIdSecret),
+      primaryPhone: input.primaryPhone,
+      ...(input.secondaryPhone ? { secondaryPhone: input.secondaryPhone } : {}),
+      ...(input.residence ? { residence: input.residence } : {}),
+      ...(draft.phone ? { phone: draft.phone } : {}),
+      ...(draft.googleId ? { googleId: draft.googleId } : {}),
+    });
+    return toUserDTO(user.toObject());
+  } catch (error) {
+    if (isDuplicateNationalIdError(error)) {
+      throw new AppError(409, ERROR_CODES.NATIONAL_ID_TAKEN, 'National ID already belongs to an account');
+    }
+    throw error;
+  }
 }
