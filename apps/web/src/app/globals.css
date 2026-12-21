@@ -1,4 +1,9 @@
-/* Cascade layers: later layers win regardless of source order or selector weight. */
+/* C
+
+  .agenda.family-agenda-list > li:nth-child(2n) {
+    border-inline-end: 1px solid var(--border);
+    padding-inline-end: var(--space-5);
+  }ascade layers: later layers win regardless of source order or selector weight. */
 @layer base, primitives, layout, features, responsive, theme;
 
 @layer base {
@@ -6921,6 +6926,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-template-columns: repeat(3, 26px);
+    gap: 8px;
     padding: 11px 9px;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -6977,4 +6983,5 @@
     }
   }
 }
+
 
