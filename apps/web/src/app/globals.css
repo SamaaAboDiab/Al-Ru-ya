@@ -4778,6 +4778,11 @@
     border-block-start: 1px solid var(--gray-100);
   }
 
+  /* Family agenda links use their own two-column layout and need the full row width. */
+  .agenda.family-agenda-list > li {
+    display: block;
+  }
+
   .agenda li:first-child {
     border-block-start: 0;
     padding-block-start: 0;
@@ -6955,6 +6960,7 @@
     box-shadow: 0 0 0 2px var(--primary);
   }
 }
+
 
 
 
