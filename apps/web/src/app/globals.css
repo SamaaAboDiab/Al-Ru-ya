@@ -6909,9 +6909,7 @@
     inset-block-start: calc(100% + 8px);
     inset-inline-end: 0;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 11px;
+    flex-direction: column;`n    $211px 9px;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--surface);
@@ -6954,4 +6952,5 @@
     box-shadow: 0 0 0 2px var(--primary);
   }
 }
+
 
