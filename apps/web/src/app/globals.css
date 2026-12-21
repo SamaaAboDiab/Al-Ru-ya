@@ -1,9 +1,4 @@
-/* C
-
-  .agenda.family-agenda-list > li:nth-child(2n) {
-    border-inline-end: 1px solid var(--border);
-    padding-inline-end: var(--space-5);
-  }ascade layers: later layers win regardless of source order or selector weight. */
+/* Cascade layers: later source order wins regardless of source order or selector weight. */
 @layer base, primitives, layout, features, responsive, theme;
 
 @layer base {
@@ -6985,3 +6980,12 @@
 }
 
 
+
+@layer responsive {
+  @media (min-width: 701px) {
+    .agenda.family-agenda-list > li:nth-child(2n) {
+      border-inline-end: 1px solid var(--border);
+      padding-inline-end: var(--space-5);
+    }
+  }
+}
