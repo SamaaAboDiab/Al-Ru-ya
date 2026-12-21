@@ -6895,3 +6895,62 @@
     box-shadow: 0 0 0 2px var(--primary);
   }
 }
+
+/* Keep the three theme choices inside a small menu opened from the palette icon. */
+@layer theme {
+  .theme-picker {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .theme-picker-menu {
+    position: absolute;
+    z-index: 100;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgb(15 39 71 / 0.16);
+  }
+
+  .theme-picker-option {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+
+  .theme-picker-option:hover {
+    transform: scale(1.1);
+  }
+
+  .theme-picker-option:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  .theme-picker-option[data-theme-option='navy'] {
+    background: #0f2747;
+  }
+
+  .theme-picker-option[data-theme-option='sky'] {
+    background: #38b6e8;
+  }
+
+  .theme-picker-option[data-theme-option='rose'] {
+    background: #f06595;
+  }
+
+  .theme-picker-option[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+}
